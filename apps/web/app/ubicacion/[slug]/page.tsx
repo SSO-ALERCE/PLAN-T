@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeriesChart, Sparkline } from "@/components/Charts";
 import { ContributionBars, IcfGauge, RegimeTable } from "@/components/Icf";
-import { MODELS, getIndex, getLatestRuns, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
+import { Hodograph, SkewT } from "@/components/Sounding";
+import { MODELS, getIndex, getLatestRuns, getProfileAt, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
 import { analysisText, currentIndex, peakAhead } from "@/lib/icf";
+import { buildLevels } from "@/lib/sounding";
 import { currentPoint, fmtAge, fmtBoth, fmtNumber, trend, type SeriesPoint } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +22,7 @@ const CARDS: { v: string; label: string; digits: number; trendH?: number; help: 
   { v: "wind_gusts_10m", label: "Ráfagas 10 m", digits: 1, help: "Ráfaga máxima a 10 m." },
   { v: "boundary_layer_height", label: "Altura capa límite", digits: 0, help: "Espesor de la capa de mezcla." },
 ];
-const PENDING = ["Skew-T e hodógrafo", "Régimen C (trombas): requiere SST y umbrales verificados",
+const PENDING = ["Régimen C (trombas): requiere SST y umbrales verificados",
   "Integración de observaciones al índice (hasta entonces la confianza máxima es media)"];
 const DERIVED: { k: string; label: string; unit: string; d: number; help: string }[] = [
   { k: "mlcape", label: "MLCAPE", unit: "J/kg", d: 0, help: "Parcela mezclada 100 hPa." },
@@ -48,6 +50,10 @@ export default async function LocationPage({ params, searchParams }: {
     getIndex(model, { locationId: loc.id, pastH: hours, aheadH: hours })]);
   const icfNow = currentIndex(index);
   const icfPeak = peakAhead(index, 24);
+  const snd = icfNow ? await getProfileAt(icfNow.run_id, loc.id, icfNow.valid_time) : null;
+  const sndLevels = snd?.profile ? buildLevels(snd.profile, snd.surface) : null;
+  const lmU = icfNow?.inputs.bunkers_left_u, lmV = icfNow?.inputs.bunkers_left_v;
+  const storm: [number, number] | null = lmU != null && lmV != null ? [lmU, lmV] : null;
   const run = runs.find((r) => r.model === model);
   const glm = lightning.find((l) => l.location_id === loc.id);
   const now = Date.now();
@@ -132,6 +138,25 @@ export default async function LocationPage({ params, searchParams }: {
           </p>
         </section>
       )}
+
+      <section aria-labelledby="sondeo" className="rounded border border-line bg-surface p-3">
+        <h2 id="sondeo" className="mb-1 font-semibold">Perfil vertical del modelo</h2>
+        {icfNow && sndLevels && sndLevels.levels.length >= 2 ? (
+          <>
+            <p className="mb-3 text-[11px] text-muted">
+              Pronóstico {model}, corrida {new Date(icfNow.init_time).toISOString().slice(0, 13)}Z, válido {fmtBoth(icfNow.valid_time)} ·
+              {" "}{sndLevels.levels.length} niveles{sndLevels.dropped ? ` (${sndLevels.dropped} descartados por valores nulos)` : ""}
+              {snd?.surface.surface_pressure == null ? " · sin presión en superficie: el perfil no incluye el nivel de superficie" : ""} ·
+              {" "}<a className="underline" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>.
+              No es un radiosondeo observado.
+            </p>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <SkewT levels={sndLevels.levels} />
+              <Hodograph levels={sndLevels.levels} storm={storm} />
+            </div>
+          </>
+        ) : <p className="text-sm">Sin dato: no hay perfil para la hora del índice vigente.</p>}
+      </section>
 
       <section aria-labelledby="tarjetas">
         <h2 id="tarjetas" className="sr-only">Variables</h2>

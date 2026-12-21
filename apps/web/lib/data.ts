@@ -2,6 +2,7 @@ import "server-only";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import type { LiveStatus, SeriesPoint } from "./format";
 import type { IndexRow } from "./icf";
+import type { ProfileRow, SurfaceAtTime } from "./sounding";
 
 // Solo la anon key: lectura pública controlada por RLS (CLAUDE.md §1.3).
 function db() {
@@ -84,4 +85,19 @@ export async function getIndex(model: ModelId, opts: { locationId?: number; past
     .order("valid_time");
   if (opts.locationId !== undefined) q = q.eq("location_id", opts.locationId);
   return ok<IndexRow[]>(q);
+}
+
+// Perfil de la misma corrida y hora que el ICF mostrado (coherencia entre índice y gráficos).
+export async function getProfileAt(runId: number, locationId: number, validTime: string) {
+  const [prof, sfc] = await Promise.all([
+    ok<ProfileRow[]>(db().from("model_profiles").select("*").eq("run_id", runId).eq("location_id", locationId)
+      .eq("valid_time", validTime).limit(1)),
+    ok<{ variable: string; value: number | null }[]>(db().from("model_values").select("variable,value")
+      .eq("run_id", runId).eq("location_id", locationId).eq("valid_time", validTime).eq("level_hpa", 0)
+      .in("variable", ["surface_pressure", "temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_direction_10m"])),
+  ]);
+  const get = (v: string) => sfc.find((r) => r.variable === v)?.value ?? null;
+  const surface: SurfaceAtTime = { surface_pressure: get("surface_pressure"), temperature_2m: get("temperature_2m"),
+    dew_point_2m: get("dew_point_2m"), wind_speed_10m: get("wind_speed_10m"), wind_direction_10m: get("wind_direction_10m") };
+  return { profile: prof[0] ?? null, surface };
 }
