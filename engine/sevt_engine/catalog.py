@@ -117,6 +117,8 @@ def load(path: Path, *, apply_reviews: bool = True,
                 excluded.append((uid, f"rechazado en revisión manual ({rv.reviewed}): {rv.reason}"))
                 continue
             ev.reliability, ev.reliability_origin = rv.grade, "manual"
+            if rv.time_utc is not None:
+                ev.time_utc = rv.time_utc
             if rv.kind in {"tornado", "tromba", "tromba_a_tierra"}:
                 ev.kind = rv.kind
             elif rv.kind:  # ráfaga descendente o convección genérica: no es un evento tornádico

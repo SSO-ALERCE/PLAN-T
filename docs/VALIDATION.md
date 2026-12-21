@@ -60,7 +60,31 @@ Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el
    [`validation/catalog_review.csv`](validation/catalog_review.csv). Si alguna fila es inválida, no escribe nada.
 4. El retroanálisis aplica las revisiones y declara en el resumen cuántos eventos tienen revisión manual.
 
-Estado al 2026-12-21: **0 de 60 eventos revisados**.
+Estado al 2026-12-21: **0 de 60 eventos con revisión validada**.
+
+El asistente hizo una primera pasada sobre los enlaces del catálogo. Es una propuesta, no una revisión: la
+importación rechaza las filas cuyo revisor sigue siendo `PROPUESTA-asistente`.
+
+- **Propuestas:** 43 eventos (1 A, 27 B, 15 C).
+- **Pendientes para una persona:** 17. Solo tienen enlaces a redes sociales o a sitios que no se pudieron abrir
+  desde el entorno de trabajo.
+- **Hallazgos verificables en fuentes públicas.** No se aplican hasta que alguien los valide:
+  - **CL0074** (lago Villarrica): el boletín de eventos extremos 2021 de la DMC la sitúa el **2 de mayo** a las
+    18:20 local (22:20 UTC). El catálogo la fecha un día después. En ERA5, a la hora del catálogo la MUCAPE es 0 y
+    el ICF da 0; a la hora corregida, el ICF da 35 (régimen B, MUCAPE 87 J/kg). Es uno de los fallos del §4.
+  - **CL0085** (Puerto Saavedra): el identificador del tuit enlazado corresponde al **2023-06-27** 13:53 UTC. Es
+    la misma hora del catálogo, pero 20 días después de su fecha. Probable error de digitación; queda pendiente de
+    confirmar viendo el tuit. Es otro de los fallos del §4.
+  - **CL0037** (Vilcún): la nota de prensa dice que ocurrió "ayer" a las 16:00 local, es decir 2016-07-10
+    20:00 UTC, un día antes que el catálogo. El ICF no cambia (75).
+  - **CL0081** (Cobquecura): los testigos citados la sitúan cerca de las 10:30 local (14:30 UTC). La hora del
+    catálogo (17:59 UTC) es posterior a la publicación de la nota.
+  - **Fuentes que contradicen el tipo:** CL0032 (un meteorólogo lo califica de microrráfaga) y CL0064 (ONEMI,
+    citando a la DMC, habla de vientos arrachados). Se proponen como C, con revisión del video para decidir si
+    son ráfagas descendentes.
+
+Los resultados del §3 **no cambian** hasta que la revisión se valide e importe. Después se repite el
+retroanálisis con las fechas corregidas.
 
 ## 3. Resultados
 

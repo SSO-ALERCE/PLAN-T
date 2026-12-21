@@ -17,12 +17,15 @@ import argparse
 import csv
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 REVIEW_CSV = Path(__file__).resolve().parents[2] / "docs" / "validation" / "catalog_review.csv"
-FIELDS = ["uid", "confiabilidad", "tipo", "url_verificada", "fecha_revision", "revisor", "motivo"]
+FIELDS = ["uid", "confiabilidad", "tipo", "hora_utc_corregida", "url_verificada", "fecha_revision", "revisor", "motivo"]
 GRADES = {"A", "B", "C", "R"}
+# Marca de las filas propuestas por el asistente: no cuentan como revisión manual hasta que una persona las valide
+# y ponga su propio nombre o alias en `revisor`.
+PROPOSAL_MARK = "PROPUESTA-asistente"
 KINDS = {"", "tornado", "tromba", "tromba_a_tierra", "rafaga_descendente", "convectiva_generica"}
 
 CRITERIA = [
@@ -42,6 +45,7 @@ class Review:
     uid: str
     grade: str
     kind: str
+    time_utc: datetime | None   # corrección de fecha/hora respaldada por url_verificada; None = la del catálogo
     url: str
     reviewed: str
     reviewer: str
@@ -53,6 +57,7 @@ def validate(row: dict) -> Review:
     grade = (row.get("confiabilidad") or "").strip().upper()
     kind = (row.get("tipo") or "").strip()
     url = (row.get("url_verificada") or "").strip()
+    raw_t = (row.get("hora_utc_corregida") or "").strip()
     reviewed = (row.get("fecha_revision") or "").strip()
     reviewer = (row.get("revisor") or "").strip()
     reason = (row.get("motivo") or "").strip()
@@ -62,14 +67,25 @@ def validate(row: dict) -> Review:
         raise ValueError(f"{uid}: confiabilidad debe ser A, B, C o R (no {grade!r})")
     if kind not in KINDS:
         raise ValueError(f"{uid}: tipo {kind!r} no reconocido ({', '.join(sorted(KINDS - {''}))})")
+    time_utc = None
+    if raw_t:
+        try:
+            time_utc = datetime.fromisoformat(raw_t.replace("Z", "+00:00").replace(" ", "T"))
+        except ValueError:
+            raise ValueError(f"{uid}: hora_utc_corregida debe ser AAAA-MM-DD HH:MM en UTC (no {raw_t!r})") from None
+        time_utc = time_utc.replace(tzinfo=UTC) if time_utc.tzinfo is None else time_utc.astimezone(UTC)
+        if not url.startswith(("http://", "https://")):
+            raise ValueError(f"{uid}: corregir la hora exige la URL pública que la respalda")
     if grade in {"A", "B"} and not url.startswith(("http://", "https://")):
         raise ValueError(f"{uid}: A/B exige la URL pública comprobada (regla 1.1)")
     date.fromisoformat(reviewed)  # ValueError si no es AAAA-MM-DD
     if not reviewer:
         raise ValueError(f"{uid}: falta el revisor")
+    if reviewer.lower().startswith(PROPOSAL_MARK.lower()):
+        raise ValueError(f"{uid}: es una propuesta del asistente; una persona debe validarla y poner su nombre o alias")
     if not reason:
         raise ValueError(f"{uid}: falta el motivo")
-    return Review(uid, grade, kind, url, reviewed, reviewer, reason)
+    return Review(uid, grade, kind, time_utc, url, reviewed, reviewer, reason)
 
 
 def load_reviews(path: Path = REVIEW_CSV) -> dict[str, Review]:
@@ -90,7 +106,8 @@ def write_reviews(reviews: list[Review], path: Path = REVIEW_CSV) -> None:
         w = csv.writer(f)
         w.writerow(FIELDS)
         for r in sorted(reviews, key=lambda r: r.uid):
-            w.writerow([r.uid, r.grade, r.kind, r.url, r.reviewed, r.reviewer, r.reason])
+            t = r.time_utc.strftime("%Y-%m-%d %H:%M") if r.time_utc else ""
+            w.writerow([r.uid, r.grade, r.kind, t, r.url, r.reviewed, r.reviewer, r.reason])
 
 
 def make_sheet(catalog_path: Path, out: Path) -> int:
@@ -125,13 +142,15 @@ def make_sheet(catalog_path: Path, out: Path) -> int:
         rv = existing.get(e.uid)
         ws.append([e.uid, e.time_utc.strftime("%Y-%m-%d %H:%M"), d.get("Location") or d.get("Comune") or "",
                    e.lat, e.lon, e.kind, e.reliability, "\n".join(e.urls), d.get("Comments") or "",
-                   rv.grade if rv else "", rv.kind if rv else "", rv.url if rv else "",
+                   rv.grade if rv else "", rv.kind if rv else "",
+                   rv.time_utc.strftime("%Y-%m-%d %H:%M") if rv and rv.time_utc else "", rv.url if rv else "",
                    rv.reviewed if rv else "", rv.reviewer if rv else "", rv.reason if rv else ""])
         for c in ws[ws.max_row][len(cols) - len(FIELDS) + 1:]:
             c.fill = fill
         for c in ws[ws.max_row]:
             c.alignment = Alignment(wrap_text=True, vertical="top")
-    for col, width in zip("ABCDEFGHIJKLMNO", (8, 16, 22, 8, 8, 14, 6, 60, 40, 13, 18, 40, 14, 14, 50), strict=False):
+    widths = (8, 16, 22, 8, 8, 14, 6, 60, 40, 13, 18, 17, 40, 14, 14, 50)
+    for col, width in zip("ABCDEFGHIJKLMNOP", widths, strict=False):
         ws.column_dimensions[col].width = width
     ws.freeze_panes = "B2"
 
@@ -141,6 +160,8 @@ def make_sheet(catalog_path: Path, out: Path) -> int:
         crit.append([g, txt])
     crit.append([])
     crit.append(["tipo", "opcional: " + ", ".join(sorted(KINDS - {""})) + " (vacío = sin cambio)"])
+    crit.append(["hora_utc_corregida", "opcional, AAAA-MM-DD HH:MM en UTC: solo si una fuente enlazada da otra fecha u "
+                 "hora; indicar en motivo de dónde sale y la conversión desde hora local (America/Santiago)"])
     crit.append(["fecha_revision", "AAAA-MM-DD"])
     crit.append(["url_verificada", "obligatoria para A y B: el enlace público que se abrió y respalda el juicio"])
     crit.append(["motivo", "con palabras propias; no copiar texto de la fuente"])
@@ -160,8 +181,16 @@ def import_sheet(sheet: Path, path: Path = REVIEW_CSV) -> tuple[int, list[str]]:
     hdr = [str(h) for h in rows[0]]
     reviews, errors = [], []
     for raw in rows[1:]:
-        d = {k: ("" if v is None else str(v.date() if hasattr(v, "date") and k == "fecha_revision" else v))
-             for k, v in zip(hdr, raw, strict=False)}
+        d = {}
+        for k, v in zip(hdr, raw, strict=False):
+            if v is None:
+                d[k] = ""
+            elif isinstance(v, datetime) and k == "fecha_revision":
+                d[k] = v.date().isoformat()
+            elif isinstance(v, datetime):
+                d[k] = v.strftime("%Y-%m-%d %H:%M")
+            else:
+                d[k] = str(v)
         if not d.get("confiabilidad", "").strip():
             continue
         try:
