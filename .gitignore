@@ -1,1 +1,12 @@
-
+.env
+.env.local
+.env.*.local
+node_modules/
+.next/
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+supabase/.temp/
+.venv/
+*.egg-info/
