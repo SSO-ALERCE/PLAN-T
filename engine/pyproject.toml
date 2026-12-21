@@ -7,6 +7,7 @@ dependencies = ["metpy>=1.6", "numpy>=1.26", "pint>=0.24", "pyyaml>=6", "httpx>=
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+retro = ["numcodecs>=0.13", "openpyxl>=3.1"]   # retroanálisis ERA5 (docs/VALIDATION.md)
 
 [build-system]
 requires = ["hatchling"]
