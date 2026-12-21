@@ -61,7 +61,8 @@ Ningún secreto está en el repositorio. Estos pasos requieren tus cuentas:
 
 - **Fuente degradada:** la confianza del índice baja automáticamente y la causa queda en `sevt.source_status`
   (visible en `/fuentes`).
-- **Cuota de Open-Meteo (HTTP 429):** el workflow reintenta. Si persiste, conviene espaciar el cron.
+- **Cuota de Open-Meteo (HTTP 429):** la ingesta no insiste. Registra el fallo en `source_status` y espera al
+  siguiente cron. Si se repite, conviene espaciar el cron.
 - **Revisión del catálogo:**
   - genera la planilla con `python -m sevt_engine.catalog_review planilla --catalog <xlsx> --out <xlsx>`;
   - impórtala con `importar --planilla <xlsx>`;
