@@ -48,6 +48,20 @@ catálogo completo. Hay **120 días sin evento**.
 
 Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el video exista y sea coherente).
 
+**Procedimiento de revisión manual** (`sevt_engine.catalog_review`):
+
+1. `python -m sevt_engine.catalog_review planilla --catalog <xlsx> --out revision.xlsx` genera una planilla
+   local con los 60 eventos, sus enlaces y los criterios (hoja `criterios`). No se versiona, porque contiene datos
+   del catálogo.
+2. Quien revisa abre los enlaces y asigna A, B, C o R (rechazado). También puede corregir el tipo, incluido
+   "ráfaga descendente" o "convección genérica", que excluyen el evento. Para A y B registra la URL comprobada, y
+   en todos los casos la fecha, su nombre o alias y el motivo con palabras propias.
+3. `python -m sevt_engine.catalog_review importar --planilla revision.xlsx` valida todo y escribe
+   [`validation/catalog_review.csv`](validation/catalog_review.csv). Si alguna fila es inválida, no escribe nada.
+4. El retroanálisis aplica las revisiones y declara en el resumen cuántos eventos tienen revisión manual.
+
+Estado al 2026-12-21: **0 de 60 eventos revisados**.
+
 ## 3. Resultados
 
 <!-- Generado por `python -m sevt_engine.report docs/validation/retro_summary.json`. No editar a mano. -->

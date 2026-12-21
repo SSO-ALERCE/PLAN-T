@@ -20,6 +20,8 @@ def render(summary: dict) -> str:
         f"- Configuración: `{m['config']}` / `{m['params']}` · ERA5 hasta {m['era5_valid_time_stop']} "
         f"(ERA5T hasta {m['era5_valid_time_stop_era5t']}) · generado {m['generado'][:16].replace('T', ' ')} UTC.",
         f"- Registros del dominio excluidos: {len(m['excluidos'])} (motivos en `retro_summary.json`).",
+        f"- Confiabilidad con revisión manual: {m.get('confiabilidad_manual', 0)} de {m['eventos']} eventos "
+        "(el resto, clasificación automática provisional).",
         "",
     ]
     for name, b in summary["subconjuntos"].items():

@@ -34,6 +34,7 @@ class Event:
     kind: str               # tornado | tromba | tromba_a_tierra | sin_clasificar
     reliability: str        # A | B | C (provisional, regla automática; ver reliability())
     urls: list[str] = field(default_factory=list)
+    reliability_origin: str = "automatica"   # automatica | manual (docs/validation/catalog_review.csv)
 
 
 def _num(x):
@@ -71,8 +72,16 @@ def utc_datetime(date_local, hour_local, hour_utc) -> datetime | None:
     return datetime.combine(d, hour_utc, tzinfo=UTC)
 
 
-def load(path: Path) -> tuple[list[Event], list[tuple[str, str]]]:
+def load(path: Path, *, apply_reviews: bool = True,
+         reviews_path: Path | None = None) -> tuple[list[Event], list[tuple[str, str]]]:
     import openpyxl
+
+    from . import catalog_review
+
+    reviews = {}
+    if apply_reviews:
+        reviews = (catalog_review.load_reviews(reviews_path) if reviews_path
+                   else catalog_review.load_reviews())
 
     ws = openpyxl.load_workbook(path, data_only=True, read_only=True)["Final_Table"]
     rows = list(ws.iter_rows(values_only=True))
@@ -100,6 +109,18 @@ def load(path: Path) -> tuple[list[Event], list[tuple[str, str]]]:
             excluded.append((uid, f"sin hora UTC exacta ({r['Hour (UTC)']!r})"))
             continue
         text = f"{r.get('Sources') or ''} {r.get('Link to Documents') or ''}"
-        events.append(Event(uid, lat, lon, t, kind_of(r["Tornado"], r["Waterspout"]), reliability(text),
-                            re.findall(r"https?://\S+", text)))
+        ev = Event(uid, lat, lon, t, kind_of(r["Tornado"], r["Waterspout"]), reliability(text),
+                   re.findall(r"https?://\S+", text))
+        rv = reviews.get(uid)
+        if rv is not None:
+            if rv.grade == "R":
+                excluded.append((uid, f"rechazado en revisión manual ({rv.reviewed}): {rv.reason}"))
+                continue
+            ev.reliability, ev.reliability_origin = rv.grade, "manual"
+            if rv.kind in {"tornado", "tromba", "tromba_a_tierra"}:
+                ev.kind = rv.kind
+            elif rv.kind:  # ráfaga descendente o convección genérica: no es un evento tornádico
+                excluded.append((uid, f"reclasificado como {rv.kind} en revisión manual ({rv.reviewed})"))
+                continue
+        events.append(ev)
     return events, excluded

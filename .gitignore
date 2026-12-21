@@ -10,3 +10,6 @@ __pycache__/
 supabase/.temp/
 .venv/
 *.egg-info/
+
+# Planilla local de revisión del catálogo (datos del catálogo sin licencia declarada)
+*.xlsx

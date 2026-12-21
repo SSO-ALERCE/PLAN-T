@@ -180,6 +180,7 @@ def run(catalog_path: Path, cache: Path, out_dir: Path, *, seed: int, nulls_per_
                           "era5_valid_time_stop_era5t": reader.valid_time_stop_era5t,
                           "vecindad": f"{2 * neighborhood + 1}×{2 * neighborhood + 1} puntos "
                                       "(máximo/mínimo por parámetro)",
+                          "confiabilidad_manual": sum(e.reliability_origin == "manual" for e in events),
                           "config": cfg["version"], "params": params.ALGORITHM_VERSION,
                           "generado": datetime.now(UTC).isoformat()}
     (out_dir / "retro_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1, default=str))
