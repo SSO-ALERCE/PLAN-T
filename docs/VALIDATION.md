@@ -351,8 +351,8 @@ Lectura:
 
 ## 6. Conclusión y recomendación
 
-- El ICF `icf-v1` muestra capacidad de discriminación **indicativa** en ERA5. Es mejor en el régimen HSLC y peor
-  en trombas.
+- El ICF `icf-v1` muestra capacidad de discriminación **indicativa** en ERA5. Es mejor en el régimen HSLC y algo
+  menor en trombas.
 - **No se recomienda activar las alertas públicas con `icf-v1` tal como está**, por tres motivos:
   - el nivel "Vigilancia habitual" (ICF ≥ 20) no discrimina entre días convectivos;
   - el umbral STP ≤ −0,3 no se reproduce, ni con la vecindad de Marín ni con las definiciones de thundeR (§4 bis);
@@ -361,8 +361,17 @@ Lectura:
 - Pasos propuestos antes de reconsiderarlo:
   - comparar el STP valor a valor con thundeR ejecutado (requiere compilarlo) y probar la ventana temporal;
   - revisar los 5 eventos pendientes y confirmar la fecha de CL0026/CL0027;
-  - evaluar una `icf-v2` con más peso de SHERBE y umbrales de alerta basados en esta curva ROC. Sería una nueva
-    versión con validación cruzada, no un ajuste sobre esta misma muestra.
+  - **`icf-v2` no se justifica por ahora.** Se comparó SHERBE contra el ICF con un bootstrap pareado (2000
+    remuestreos, semilla 20261221; diferencia de AUC SHERBE − ICF):
+
+    | Muestra | Diferencia de AUC | IC 95 % |
+    |---|---|---|
+    | Todos (60 eventos) | +0,02 | −0,01 a +0,06 |
+    | A/B revisados (37 eventos) | +0,03 | −0,03 a +0,08 |
+    | MUCAPE > 0 (57 eventos) | +0,06 | −0,01 a +0,13 |
+
+    Los tres intervalos incluyen el 0. Dar más peso a SHERBE sería ajustar el índice a esta muestra. Se
+    reconsiderará cuando haya más eventos A/B, por ejemplo al acumular temporadas operativas.
 - La decisión de pasar las alertas a modo público corresponde a quienes aprueben este informe, y requiere una
   migración que cambie `alerts_mode` citando la versión aprobada.
 
