@@ -8,7 +8,7 @@
 
 | Requisito 6.7 | Estado | Evidencia |
 |---|---|---|
-| Catálogo verificado suficiente: decenas de eventos con confiabilidad A/B | **No cumple** | Hay 60 eventos utilizables, pero su confiabilidad A/B/C es **provisional y automática** (por dominio del enlace), sin la revisión manual que exige la sección 9 (`VALIDATION.md` §2). |
+| Catálogo verificado suficiente: decenas de eventos con confiabilidad A/B | **No cumple todavía** | Al 2026-12-21, 43 de 60 eventos tienen revisión manual y **28 son A/B revisados**. Los 17 restantes solo tienen enlaces a redes sociales o a sitios no verificados, y CL0085 tiene la fecha en duda (`VALIDATION.md` §2). Son pocos para entrenar y validar por año un modelo con varios predictores. |
 | Licencia que permita usar y conservar el catálogo | **No cumple** | El dataset figshare no declara licencia (`SOURCES.md` §12, pregunta abierta Q3). |
 | Umbral justificado estadísticamente | Parcial | Hay curvas ROC indicativas (`VALIDATION.md` §3), con IC 95 % amplios. Los umbrales chilenos de STP y SHERBE dependen de cómo se muestrea (§2). |
 | Regresión logística o gradient boosting sobre ERA5, validación cruzada por año | No iniciado | Exige primero los dos requisitos anteriores. |
@@ -47,7 +47,7 @@ No pude ejecutar thundeR para comparar valor a valor: compilarlo en este entorno
 
 1. **Catálogo:**
    - permiso o licencia de los autores (Q3);
-   - revisión manual de la confiabilidad A/B/C de cada evento;
+   - revisar los 17 eventos pendientes y ampliar el número de eventos A/B (por ejemplo, con los registros sin hora UTC exacta);
    - corrección de CL0099.
 2. **Diseño muestral climatológico:**
    - todos los días (o todas las horas sinópticas) de la estación fría en una grilla de zonas fija, no casos y controles;

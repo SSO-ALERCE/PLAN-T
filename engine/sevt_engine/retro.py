@@ -36,6 +36,7 @@ class Sample:
     lat: float
     lon: float
     t: datetime
+    reliability_origin: str = "automatica"   # automatica | manual (docs/validation/catalog_review.csv)
 
 
 def round_hour(t: datetime) -> datetime:
@@ -54,7 +55,8 @@ def build_samples(events: list[catalog.Event], busy: list[datetime], *, nulls_pe
                   last_valid: datetime) -> list[Sample]:
     rng = random.Random(seed)
     busy_days = {d.date() for d in busy}
-    samples = [Sample(f"E-{e.uid}", True, e.uid, e.kind, e.reliability, e.lat, e.lon, round_hour(e.time_utc))
+    samples = [Sample(f"E-{e.uid}", True, e.uid, e.kind, e.reliability, e.lat, e.lon, round_hour(e.time_utc),
+                      e.reliability_origin)
                for e in events if round_hour(e.time_utc) + timedelta(hours=3) <= last_valid]
     years = list(range(catalog.MIN_YEAR, last_valid.year + 1))
     for s in list(samples):
@@ -82,7 +84,8 @@ def build_samples(events: list[catalog.Event], busy: list[datetime], *, nulls_pe
 def evaluate_sample(s: Sample, recs: dict[str, dict], cfg: dict) -> dict:
     """recs: registros ERA5 en t−3, t, t+3 (claves 'm3', 't', 'p3')."""
     out = {"sid": s.sid, "is_event": int(s.is_event), "uid": s.uid or "", "kind": s.kind,
-           "reliability": s.reliability, "grid_lat": recs["t"]["grid_lat"], "grid_lon": recs["t"]["grid_lon"]}
+           "reliability": s.reliability, "reliability_origin": s.reliability_origin if s.is_event else "",
+           "grid_lat": recs["t"]["grid_lat"], "grid_lon": recs["t"]["grid_lon"]}
     try:
         prof = params.build_profile(**era5.to_profile_inputs(recs["t"]))
         res = params.compute(prof)

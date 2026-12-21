@@ -70,6 +70,8 @@ THRESHOLDS = {
 SUBSETS = {
     "todos": lambda r: True,
     "eventos A/B + nulos": lambda r: not r["is_event"] or r["reliability"] in ("A", "B"),
+    "eventos A/B con revisión manual + nulos": lambda r: not r["is_event"] or (
+        r["reliability"] in ("A", "B") and r.get("reliability_origin") == "manual"),
     "tornados (incl. a tierra) + nulos": lambda r: not r["is_event"] or r["kind"] in ("tornado", "tromba_a_tierra"),
     "trombas + nulos": lambda r: not r["is_event"] or r["kind"] == "tromba",
     # Comparación más exigente: solo días con algo de inestabilidad (eventos y nulos con MUCAPE > 0).
