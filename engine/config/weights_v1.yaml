@@ -1,0 +1,139 @@
+# Índice de Condiciones Favorables (ICF) — versión 1 (hipótesis NO calibrada)
+# ICF_r = 100 · G_r · Σ w_r,i · f_r,i(x_i);  ICF = max_r ICF_r  (solo regímenes con datos suficientes)
+# f = lineal por tramos entre `points` [[x, f(x)], ...], acotada a [0, 1]. Cada tramo cita su origen.
+# Cambiar cualquier valor exige una nueva versión (model_versions) con motivo y autor.
+version: "icf-v1"
+created: "2026-12-21"
+status: "hipótesis inicial sin calibrar (sección 6.2 del requerimiento); no es una probabilidad"
+missing_weight_threshold: 0.20   # §6.5: falta un ingrediente con peso ≥ 0,20 → "Datos insuficientes"
+
+regimes:
+  A:
+    name: "Supercelular"
+    gate:
+      description: "CAPE de capa mezclada > 0 y CIN no inhibitoria (MLCIN > −200 J/kg, término CIN del STP)"
+      all:
+        - {param: mlcape, op: ">", value: 0}
+        - {param: mlcin, op: ">", value: -200}
+    ingredients:
+      - id: cape
+        label: "CAPE de capa mezclada"
+        param: mlcape
+        weight: 0.25
+        points: [[0, 0], [1500, 1]]
+        source: "Normalización 1500 J/kg del STP (SPC; Thompson et al. 2003). Origen EE. UU."
+      - id: srh01
+        label: "Helicidad ciclónica 0–1 km"
+        param: srh01
+        transform: negate          # HS: ciclónica = negativa → se usa −SRH
+        weight: 0.25
+        points: [[0, 0], [150, 1]]
+        source: "Normalización 150 m²/s² del STP de capa fija (Thompson et al. 2003). Origen EE. UU."
+      - id: bwd06
+        label: "Cizalladura 0–6 km"
+        param: bwd06_ms
+        weight: 0.20
+        points: [[10, 0], [20, 1]]
+        source: "Rango 10–20 m/s del término de cizalladura del SCP (SPC Mesoanalysis). Origen EE. UU."
+      - id: lcl
+        label: "LCL bajo"
+        param: mllcl_m
+        weight: 0.15
+        points: [[1000, 1], [2000, 0]]
+        source: "Término LCL del STP (SPC; Marín et al. 2024, Ec. 2)."
+      - id: forcing
+        label: "Forzamiento (paso frontal)"
+        param: frontal_signal
+        weight: 0.15
+        points: [[0, 0], [1, 1]]
+        source: "Detector de paso frontal v1 (hipótesis, ver METHODOLOGY.md)."
+  B:
+    name: "HSLC frontal/posfrontal"
+    gate:
+      description: "Algo de CAPE (MUCAPE > 0). La señal frontal es ingrediente, no compuerta: el detector puntual es una hipótesis no validada y en el caso de Puerto Varas 2025-05-25 (GFS) no detectó el paso frontal."
+      all:
+        - {param: mucape, op: ">", value: 0}
+    ingredients:
+      - id: srh0500
+        label: "Helicidad ciclónica 0–500 m"
+        param: srh0500
+        transform: negate
+        weight: 0.35
+        points: [[0, 0], [75, 1]]
+        source: "Normalización 75 m²/s² de SRH500 Bunkers left-mover en el STP para Chile (Marín et al. 2024, Ec. 2)."
+      - id: sherbe
+        label: "SHERBE (gradientes térmicos y cizalladura efectiva)"
+        param: sherbe
+        weight: 0.25
+        points: [[0, 0], [1, 1]]
+        source: "Umbral SHERBE ≥ 1 para días favorables en Chile (Marín et al. 2024)."
+      - id: forcing
+        label: "Forzamiento frontal"
+        param: frontal_signal
+        weight: 0.25
+        points: [[0, 0], [1, 1]]
+        source: "Detector de paso frontal v1 (hipótesis, ver METHODOLOGY.md)."
+      - id: lcl
+        label: "Humedad / LCL bajo"
+        param: mllcl_m
+        weight: 0.15
+        points: [[1000, 1], [2000, 0]]
+        source: "Término LCL del STP (Marín et al. 2024, Ec. 2)."
+  C:
+    name: "Trombas y no supercelular"
+    gate:
+      description: "Punto sobre agua o costero con SST disponible"
+      all:
+        - {param: sst_available, op: ">", value: 0}
+    ingredients:
+      - id: sst_t850
+        label: "Contraste SST − T850"
+        param: sst_minus_t850
+        weight: 0.30
+        points: null   # [CONFIRMAR] umbrales del nomograma de Szilagyi; sin fuente leída → sin tramo
+        source: "Pendiente: nomograma de trombas (Szilagyi) sin verificar."
+      - id: conv_depth
+        label: "Profundidad convectiva"
+        param: convective_depth_m
+        weight: 0.25
+        points: null
+        source: "Pendiente."
+      - id: conv_lines
+        label: "Líneas de convergencia"
+        param: convergence_lines
+        weight: 0.25
+        points: null
+        source: "Pendiente."
+      - id: weak_wind
+        label: "Viento débil en capas bajas"
+        param: wind850_ms
+        weight: 0.20
+        points: null
+        source: "Pendiente."
+
+frontal_signal:
+  description: >-
+    Señal de paso frontal en la serie del mismo punto y la misma corrida, en una ventana de ±3 h:
+    criterio 1, la tendencia de 3 h de la presión a nivel del mar cambia de negativa a positiva (paso de vaguada);
+    criterio 2, la temperatura a 2 m baja al menos 1 °C en 3 h; criterio 3, el viento a 10 m gira al menos 45° y queda
+    en el sector 200–290° (W–SW, típico tras un frente frío en el sur de Chile). Señal = criterios cumplidos / 3.
+    Hipótesis v1 sin calibrar.
+  window_h: 3
+  temp_drop_c: 1.0
+  wind_shift_deg: 45
+  post_frontal_sector_deg: [200, 290]
+
+levels:
+  - {min: 0,  max: 19,  label: "Condiciones poco favorables", color: "#64748B"}
+  - {min: 20, max: 39,  label: "Vigilancia meteorológica", color: "#4D7C0F"}
+  - {min: 40, max: 59,  label: "Condiciones potencialmente favorables", color: "#CA8A04"}
+  - {min: 60, max: 79,  label: "Condiciones altamente favorables", color: "#C2410C"}
+  - {min: 80, max: 100, label: "Condiciones excepcionalmente favorables", color: "#9F1239"}
+
+confidence:
+  description: >-
+    Puntaje inicial 3; se resta 1 por cada condición: plazo > 48 h; ingrediente con peso < 0,20 faltante;
+    menos de 3 niveles bajo 1 km (SRH 0–500 m / cizalladura 0–1 km inciertas); dispersión entre modelos > 20 puntos
+    o un solo modelo disponible; corrida con antigüedad > 2× la esperada. Sin observaciones integradas (todo es
+    pronóstico) la confianza máxima es "media". 3 = alta, 2 = media, ≤ 1 = baja.
+  max_without_observations: media
