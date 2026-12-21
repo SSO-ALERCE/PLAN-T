@@ -72,6 +72,8 @@ SUBSETS = {
     "eventos A/B + nulos": lambda r: not r["is_event"] or r["reliability"] in ("A", "B"),
     "tornados (incl. a tierra) + nulos": lambda r: not r["is_event"] or r["kind"] in ("tornado", "tromba_a_tierra"),
     "trombas + nulos": lambda r: not r["is_event"] or r["kind"] == "tromba",
+    # Comparación más exigente: solo días con algo de inestabilidad (eventos y nulos con MUCAPE > 0).
+    "solo muestras con MUCAPE > 0": lambda r: r["mucape"] is not None and r["mucape"] > 0,
 }
 
 
