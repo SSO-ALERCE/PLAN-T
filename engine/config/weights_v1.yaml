@@ -134,6 +134,7 @@ confidence:
   description: >-
     Puntaje inicial 3; se resta 1 por cada condición: plazo > 48 h; ingrediente con peso < 0,20 faltante;
     menos de 3 niveles bajo 1 km (SRH 0–500 m / cizalladura 0–1 km inciertas); dispersión entre modelos > 20 puntos
-    o un solo modelo disponible; corrida con antigüedad > 2× la esperada. Sin observaciones integradas (todo es
+    o un solo modelo disponible; fuente de pronóstico en estado distinto de "operativa" (sevt.source_status:
+    corrida con antigüedad > 2× la esperada o caída). Sin observaciones integradas (todo es
     pronóstico) la confianza máxima es "media". 3 = alta, 2 = media, ≤ 1 = baja.
   max_without_observations: media

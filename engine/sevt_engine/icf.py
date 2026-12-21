@@ -115,7 +115,7 @@ def evaluate(p: dict, cfg: dict) -> dict:
 
 
 def confidence(*, lead_hours: float, missing_minor: bool, levels_below_1km: int, model_spread: float | None,
-               run_age_ratio: float, has_observations: bool, cfg: dict) -> tuple[str, list[str]]:
+               source_degraded: bool, has_observations: bool, cfg: dict) -> tuple[str, list[str]]:
     score, reasons = 3, []
     if lead_hours > 48:
         score -= 1
@@ -132,9 +132,9 @@ def confidence(*, lead_hours: float, missing_minor: bool, levels_below_1km: int,
     elif model_spread > 20:
         score -= 1
         reasons.append(f"dispersión entre modelos de {model_spread:.0f} puntos")
-    if run_age_ratio > 2:
+    if source_degraded:
         score -= 1
-        reasons.append("corrida desactualizada")
+        reasons.append("la fuente de pronóstico no está operativa (ver estado de fuentes)")
     label = "alta" if score >= 3 else "media" if score == 2 else "baja"
     if not has_observations and label == "alta":
         label = cfg["confidence"]["max_without_observations"]

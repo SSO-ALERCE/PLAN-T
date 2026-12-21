@@ -42,10 +42,10 @@ def test_positive_srh_contributes_nothing_in_southern_hemisphere():
 
 def test_confidence_capped_without_observations():
     label, reasons = icf.confidence(lead_hours=6, missing_minor=False, levels_below_1km=5, model_spread=5,
-                                    run_age_ratio=1, has_observations=False, cfg=CFG)
+                                    source_degraded=False, has_observations=False, cfg=CFG)
     assert label == "media" and any("observaciones" in r for r in reasons)
     label, _ = icf.confidence(lead_hours=60, missing_minor=True, levels_below_1km=2, model_spread=None,
-                              run_age_ratio=1, has_observations=False, cfg=CFG)
+                              source_degraded=False, has_observations=False, cfg=CFG)
     assert label == "baja"
 
 
