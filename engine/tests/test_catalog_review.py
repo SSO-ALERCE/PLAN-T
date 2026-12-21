@@ -8,7 +8,7 @@ import pytest
 from sevt_engine import catalog_review as cr
 
 OK = {"uid": "CL0098", "confiabilidad": "B", "tipo": "", "hora_utc_corregida": "", "url_verificada": "https://example.org/nota",
-      "fecha_revision": "2026-12-21", "revisor": "revisor-1", "motivo": "video coherente con fecha y lugar"}
+      "fecha_revision": "21-12-2026", "revisor": "revisor-1", "motivo": "video coherente con fecha y lugar"}
 
 
 def test_valid_row():
@@ -20,12 +20,12 @@ def test_valid_row():
     ({"uid": "X1"}, "UID"),
     ({"confiabilidad": "D"}, "A, B, C o R"),
     ({"url_verificada": ""}, "URL"),
-    ({"fecha_revision": "21/12/2026"}, ""),
+    ({"fecha_revision": "12-31-2026"}, "DD-MM-AAAA"),
     ({"revisor": ""}, "revisor"),
     ({"motivo": ""}, "motivo"),
     ({"tipo": "huracan"}, "tipo"),
     ({"revisor": "PROPUESTA-asistente"}, "propuesta"),
-    ({"hora_utc_corregida": "ayer"}, "AAAA-MM-DD"),
+    ({"hora_utc_corregida": "ayer"}, "DD-MM-AAAA"),
     ({"hora_utc_corregida": "2021-05-02 22:20", "confiabilidad": "C", "url_verificada": ""}, "URL"),
 ])
 def test_invalid_rows(patch, msg):
@@ -58,3 +58,13 @@ def test_time_correction_roundtrip(tmp_path: Path):
     p = tmp_path / "rev.csv"
     cr.write_reviews([r], p)
     assert cr.load_reviews(p)["CL0098"].time_utc == r.time_utc
+
+
+@pytest.mark.parametrize("text", ["21-12-2026", "21/12/2026", "2026-12-21"])
+def test_review_date_formats(text):
+    assert cr.validate({**OK, "fecha_revision": text}).reviewed == "2026-12-21"
+
+
+def test_corrected_time_day_first():
+    r = cr.validate({**OK, "hora_utc_corregida": "02-05-2021 22:20"})
+    assert r.time_utc.isoformat() == "2021-05-02T22:20:00+00:00"

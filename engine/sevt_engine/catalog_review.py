@@ -40,6 +40,23 @@ CRITERIA = [
 ]
 
 
+def parse_date(text: str) -> date:
+    """Acepta día-mes-año (21-12-2026 o 21/12/2026, como se escribe en Chile) o AAAA-MM-DD."""
+    t = text.strip().replace("/", "-")
+    if m := re.fullmatch(r"(\d{1,2})-(\d{1,2})-(\d{4})", t):
+        return date(int(m[3]), int(m[2]), int(m[1]))
+    return date.fromisoformat(t)
+
+
+def parse_utc(text: str) -> datetime:
+    """Fecha y hora UTC: '21-12-2026 14:30' (día-mes-año) o '2026-12-21 14:30'."""
+    t = text.strip().replace("Z", "").replace("T", " ")
+    day, _, hm = t.partition(" ")
+    d = parse_date(day)
+    hh, mm = (int(x) for x in (hm or "00:00").split(":")[:2])
+    return datetime(d.year, d.month, d.day, hh, mm, tzinfo=UTC)
+
+
 @dataclass(frozen=True)
 class Review:
     uid: str
@@ -70,15 +87,17 @@ def validate(row: dict) -> Review:
     time_utc = None
     if raw_t:
         try:
-            time_utc = datetime.fromisoformat(raw_t.replace("Z", "+00:00").replace(" ", "T"))
+            time_utc = parse_utc(raw_t)
         except ValueError:
-            raise ValueError(f"{uid}: hora_utc_corregida debe ser AAAA-MM-DD HH:MM en UTC (no {raw_t!r})") from None
-        time_utc = time_utc.replace(tzinfo=UTC) if time_utc.tzinfo is None else time_utc.astimezone(UTC)
+            raise ValueError(f"{uid}: hora_utc_corregida debe ser DD-MM-AAAA HH:MM en UTC (no {raw_t!r})") from None
         if not url.startswith(("http://", "https://")):
             raise ValueError(f"{uid}: corregir la hora exige la URL pública que la respalda")
     if grade in {"A", "B"} and not url.startswith(("http://", "https://")):
         raise ValueError(f"{uid}: A/B exige la URL pública comprobada (regla 1.1)")
-    date.fromisoformat(reviewed)  # ValueError si no es AAAA-MM-DD
+    try:
+        reviewed = parse_date(reviewed).isoformat()  # se guarda en ISO (AAAA-MM-DD) en el CSV
+    except ValueError:
+        raise ValueError(f"{uid}: fecha_revision debe ser DD-MM-AAAA (no {reviewed!r})") from None
     if not reviewer:
         raise ValueError(f"{uid}: falta el revisor")
     if reviewer.lower().startswith(PROPOSAL_MARK.lower()):
@@ -140,11 +159,12 @@ def make_sheet(catalog_path: Path, out: Path) -> int:
     for e in sorted(events, key=lambda e: e.time_utc):
         d = raw.get(e.uid, {})
         rv = existing.get(e.uid)
-        ws.append([e.uid, e.time_utc.strftime("%Y-%m-%d %H:%M"), d.get("Location") or d.get("Comune") or "",
+        ws.append([e.uid, e.time_utc.strftime("%d-%m-%Y %H:%M"), d.get("Location") or d.get("Comune") or "",
                    e.lat, e.lon, e.kind, e.reliability, "\n".join(e.urls), d.get("Comments") or "",
                    rv.grade if rv else "", rv.kind if rv else "",
-                   rv.time_utc.strftime("%Y-%m-%d %H:%M") if rv and rv.time_utc else "", rv.url if rv else "",
-                   rv.reviewed if rv else "", rv.reviewer if rv else "", rv.reason if rv else ""])
+                   rv.time_utc.strftime("%d-%m-%Y %H:%M") if rv and rv.time_utc else "", rv.url if rv else "",
+                   parse_date(rv.reviewed).strftime("%d-%m-%Y") if rv else "",
+                   rv.reviewer if rv else "", rv.reason if rv else ""])
         for c in ws[ws.max_row][len(cols) - len(FIELDS) + 1:]:
             c.fill = fill
         for c in ws[ws.max_row]:
@@ -160,9 +180,9 @@ def make_sheet(catalog_path: Path, out: Path) -> int:
         crit.append([g, txt])
     crit.append([])
     crit.append(["tipo", "opcional: " + ", ".join(sorted(KINDS - {""})) + " (vacío = sin cambio)"])
-    crit.append(["hora_utc_corregida", "opcional, AAAA-MM-DD HH:MM en UTC: solo si una fuente enlazada da otra fecha u "
+    crit.append(["hora_utc_corregida", "opcional, DD-MM-AAAA HH:MM en UTC: solo si una fuente enlazada da otra fecha u "
                  "hora; indicar en motivo de dónde sale y la conversión desde hora local (America/Santiago)"])
-    crit.append(["fecha_revision", "AAAA-MM-DD"])
+    crit.append(["fecha_revision", "DD-MM-AAAA (día-mes-año)"])
     crit.append(["url_verificada", "obligatoria para A y B: el enlace público que se abrió y respalda el juicio"])
     crit.append(["motivo", "con palabras propias; no copiar texto de la fuente"])
     crit.column_dimensions["A"].width = 16
@@ -186,9 +206,9 @@ def import_sheet(sheet: Path, path: Path = REVIEW_CSV) -> tuple[int, list[str]]:
             if v is None:
                 d[k] = ""
             elif isinstance(v, datetime) and k == "fecha_revision":
-                d[k] = v.date().isoformat()
+                d[k] = v.strftime("%d-%m-%Y")
             elif isinstance(v, datetime):
-                d[k] = v.strftime("%Y-%m-%d %H:%M")
+                d[k] = v.strftime("%d-%m-%Y %H:%M")
             else:
                 d[k] = str(v)
         if not d.get("confiabilidad", "").strip():
