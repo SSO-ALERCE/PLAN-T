@@ -59,7 +59,7 @@ Nota: GitHub Actions no garantiza la puntualidad de cron con intervalos cortos (
 ## 5. Motor (`engine/sevt_engine`)
 
 1. Construir el perfil por punto, hora y modelo (T, Td o q, u, v, Z por nivel), anotando cuántos niveles quedan bajo 1 km.
-2. MetPy: CAPE/CIN (sb, ml, mu), LCL, LI, K, TT, cizalladura (0–1, 0–3, 0–6 km y efectiva), Bunkers **left-mover** y SRH. Se guarda el signo físico (negativo = ciclónico en el HS) y se usa |SRH| en los compuestos, documentado en METHODOLOGY.md.
+2. MetPy: CAPE/CIN (sb, ml, mu), LCL, LI, K, TT, cizalladura (0–1, 0–3, 0–6 km y efectiva), Bunkers **left-mover** y SRH. Se guarda el signo físico (negativo = ciclónico en el HS); el ICF usa −SRH (la anticiclónica aporta 0) y el STP conserva el signo. Ver METHODOLOGY.md §4.
 3. ICF por régimen A/B/C desde `config/weights_v1.yaml`. Si falta un ingrediente con peso ≥ 0,20, el resultado es "Datos insuficientes" (sin renormalizar).
 4. Confianza: completitud, edad del dato, dispersión GFS/ECMWF/ICON, plazo y resolución vertical.
 5. Tests: fórmulas contra MetPy y el sondeo UWyo del 25-05-2025 como fixture con URL y fecha.
