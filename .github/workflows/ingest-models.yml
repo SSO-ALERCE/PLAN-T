@@ -34,3 +34,24 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: .venv/bin/python -m sevt_ingest prune
+
+  # Motor: parámetros derivados e ICF sobre la última corrida de cada modelo.
+  # Corre aunque la ingesta falle (recalcula con las corridas ya almacenadas; la confianza baja si la fuente
+  # queda degradada en sevt.source_status).
+  engine:
+    needs: ingest
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv -p 3.12 && uv pip install -e ../ingest -e .
+      - name: Calcular parámetros e ICF
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: .venv/bin/python -m sevt_engine.job
