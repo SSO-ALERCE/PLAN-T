@@ -54,3 +54,15 @@ def test_metrics():
     assert metrics.auc([True, False], [2, 1]) == 1.0
     assert metrics.auc([True, False], [1, 1]) == 0.5
     assert metrics.auc([True, True], [1, 2]) is None
+
+
+def test_neighborhood_offsets_and_aggregation():
+    from sevt_engine import retro
+    assert len(retro.offsets(0)) == 1 and len(retro.offsets(1)) == 9
+    a = {"icf": 40.0, "icf_A": 10.0, "icf_B": 40.0, "regime": "B", "sherbe": 0.8, "stp_marin": -0.1,
+         "srh0500": -50.0, "mllcl_m": 900.0, "levels_below_1km": 4}
+    b = {**a, "icf": 70.0, "icf_A": 70.0, "icf_B": 30.0, "regime": "A", "sherbe": 0.5, "stp_marin": -0.4,
+         "srh0500": -20.0, "mllcl_m": 600.0}
+    g = retro.aggregate([a, b])
+    assert g["icf"] == 70.0 and g["regime"] == "A" and g["sherbe"] == 0.8      # máximo por parámetro
+    assert g["stp_marin"] == -0.4 and g["srh0500"] == -50.0 and g["mllcl_m"] == 600.0   # mínimo (más favorable)
