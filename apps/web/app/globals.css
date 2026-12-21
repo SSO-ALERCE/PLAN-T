@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #111827;
+  --color-surface: #1f2937;
+  --color-line: #374151;
+  --color-muted: #9ca3af;
+  --color-lvl0: #64748b;
+  --color-lvl1: #4d7c0f;
+  --color-lvl2: #ca8a04;
+  --color-lvl3: #c2410c;
+  --color-lvl4: #9f1239;
+  --color-ok: #4d7c0f;
+  --color-warn: #ca8a04;
+  --color-bad: #b91c1c;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-ink); color: #e5e7eb; font-variant-numeric: tabular-nums; }
+a { text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid #e5e7eb; outline-offset: 2px; }
+.leaflet-container { background: #1f2937; font: inherit; }
+.leaflet-tile-pane { filter: grayscale(0.6) brightness(0.7) contrast(1.1); }

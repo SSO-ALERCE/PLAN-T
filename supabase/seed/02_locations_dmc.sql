@@ -1,0 +1,15 @@
+-- Estaciones EMA de la DMC en la Región de Los Lagos (region = 10).
+-- Origen: https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma
+-- Respuesta guardada: docs/verification/2026-12-21/dmc_getEstacionesRedEma.json (fechaCreacion 21-12-2026 13:10 UTC).
+-- Nombres corregidos de doble codificación UTF-8. Comuna asignada solo cuando el nombre de la estación la indica;
+-- el resto queda en null hasta contar con límites comunales oficiales.
+insert into sevt.locations (slug, name, kind, region_code, commune_slug, station_code, wmo_code, geom, elevation_m, source_id, source_url) values
+('dmc-400013', 'Juan Kalt Bode (Fundación Adolfo Matthei)', 'estacion', 'CL-LL', null, '400013', '85781', extensions.ST_SetSRID(extensions.ST_MakePoint(-73.11222, -40.59056), 4326), 53, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-400061', 'Purranque', 'estacion', 'CL-LL', null, '400061', null, extensions.ST_SetSRID(extensions.ST_MakePoint(-73.02361, -40.86667), 4326), 75, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-410005', 'El Tepual  Puerto Montt Ap.', 'estacion', 'CL-LL', 'puerto-montt', '410005', '85799', extensions.ST_SetSRID(extensions.ST_MakePoint(-73.09583, -41.4475), 4326), 90, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-410026', 'Ancud Liceo Agrícola', 'estacion', 'CL-LL', 'ancud', '410026', '85817', extensions.ST_SetSRID(extensions.ST_MakePoint(-73.81639, -41.86611), 4326), 31, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-410027', 'Escuela Mirasol, Puerto Montt', 'estacion', 'CL-LL', 'puerto-montt', '410027', '85798', extensions.ST_SetSRID(extensions.ST_MakePoint(-72.96889, -41.47944), 4326), 100, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-410040', 'Puerto Varas ESSAL', 'estacion', 'CL-LL', 'puerto-varas', '410040', '85794', extensions.ST_SetSRID(extensions.ST_MakePoint(-72.97667, -41.32444), 4326), 70, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-420015', 'Nueva Chaitén', 'estacion', 'CL-LL', 'chaiten', '420015', '85829', extensions.ST_SetSRID(extensions.ST_MakePoint(-72.835, -42.78528), 4326), 26, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-430001', 'Quellón Ad.', 'estacion', 'CL-LL', 'quellon', '430001', '85831', extensions.ST_SetSRID(extensions.ST_MakePoint(-73.63278, -43.13361), 4326), 13, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma'),
+('dmc-430002', 'Futaleufú Ad.', 'estacion', 'CL-LL', null, '430002', '85832', extensions.ST_SetSRID(extensions.ST_MakePoint(-71.85222, -43.18889), 4326), 350, 'dmc_ema_catalog', 'https://climatologia.meteochile.gob.cl/application/servicios/getEstacionesRedEma');

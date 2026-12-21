@@ -1,0 +1,20 @@
+# Configuración del proyecto Supabase local (supabase CLI).
+project_id = "sevt-los-lagos"
+
+[api]
+enabled = true
+# El esquema `sevt` debe exponerse a PostgREST. En el proyecto alojado: Settings → API → Exposed schemas.
+schemas = ["public", "graphql_public", "sevt"]
+extra_search_path = ["public", "extensions"]
+max_rows = 5000
+
+[db]
+major_version = 16
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed/*.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
