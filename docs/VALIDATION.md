@@ -196,8 +196,8 @@ Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el
    - la MLCAPE mediana es 39 J/kg, frente a 273 J/kg de MUCAPE;
    - la EBSMU mediana es 13,5 m/s, apenas sobre el piso de 12,5 m/s del término de cizalladura del STP.
    Lo más probable es que la parcela mezclada (aquí 100 hPa) y/o la EBSMU (marcada [CONFIRMAR]) no sean
-   equivalentes a las del paquete thundeR que usó Marín. **No se ajustó nada para acercar los resultados.** Antes
-   de usar esos umbrales hay que verificar la implementación contra thundeR.
+   equivalentes a las del paquete thundeR que usó Marín. **No se ajustó nada para acercar los resultados.** El §4 bis
+   muestra que la diferencia de SHERBE se debe sobre todo al muestreo, no a la de STP.
 4. **Trombas** (14 eventos): la discriminación es menor (AUC 0,79; IC 0,63–0,92) y el FAR muestral alto. Era
    esperable, porque el régimen C no puntúa en `icf-v1` y las trombas se evalúan con ingredientes de tornado.
 5. **Fallos del ICF (eventos con ICF < 40):** CL0022, CL0047, CL0074, CL0079, CL0085 y CL0091. Cuatro de ellos
@@ -206,6 +206,59 @@ Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el
 6. **Puerto Varas 2025-05-25 (CL0098):** ICF 83 en el régimen B, con SHERBE 1,23 y SRH500 −201 m²/s². Es coherente
    con el análisis previo hecho con GFS (`METHODOLOGY.md` §7).
 
+## 4 bis. Sensibilidad: vecindad de 0,5° y definiciones de thundeR
+
+Marín et al. (2024) no usan el punto de grilla más cercano. Usan el **máximo de cada parámetro en un dominio de
+0,5° × 0,5°** centrado en ese punto, y también máximos en el tiempo. Para comparar se repitió el retroanálisis con
+la misma muestra (mismos UID y días sin evento, misma semilla) tomando una vecindad de 3 × 3 puntos ERA5:
+
+- máximo de ICF, SHERBE, CAPE y cizalladuras;
+- mínimo de SRH, STP y LCL;
+- cada parámetro se agrega por separado.
+
+La ventana temporal no se aplicó: se sigue usando la hora redondeada.
+
+Resultados completos: `docs/validation/retro_summary_vecindad.json` y `retro_samples_vecindad.csv`. Se generaron
+con `python -m sevt_engine.retro … --neighborhood 1`.
+
+| Subconjunto todos (60 eventos / 120 días sin evento) | Punto más cercano | Vecindad 3 × 3 |
+|---|---|---|
+| SHERBE ≥ 1: eventos que lo cumplen / días sin evento que lo cumplen | 15 / 2 | **27 / 3** |
+| STP ≤ −0,3: eventos / días sin evento | 0 / 1 | 4 / 1 |
+| AUC del ICF | 0,87 (0,82–0,92) | 0,88 (0,83–0,93) |
+| AUC del SHERBE | 0,88 (0,82–0,93) | 0,90 (0,84–0,94) |
+| AUC de −STP | 0,73 (0,66–0,80) | 0,80 (0,74–0,87) |
+| ICF ≥ 20: días sin evento marcados | 54 / 120 | 67 / 120 |
+| ICF ≥ 60: POD / FAR muestral | 0,72 / 0,27 | 0,80 / 0,36 |
+| Mediana en eventos: EBSMU · MLCAPE | 13,6 m/s · 41 J/kg | 16,2 m/s · 75 J/kg |
+| Mediana del ICF en días sin evento | 0 | 34,5 |
+
+Lectura:
+
+1. **El muestreo explica buena parte de la discrepancia en SHERBE.** Con el máximo en el dominio, SHERBE ≥ 1 se
+   cumple en el 45 % de los eventos y solo en 3 de 120 días sin evento. Es el criterio con menor FAR muestral de
+   todos los evaluados.
+2. **No explica la discrepancia en STP:** ≤ −0,3 sigue cumpliéndose solo en 4 de 60 eventos. La MLCAPE de los
+   eventos sigue siendo muy baja, y el término de CAPE del STP (MLCAPE/1500) la aplasta. Tampoco la explican las
+   definiciones de thundeR:
+   - EBS al 50 % del EL: mediana igual;
+   - parcela ML de 0–500 m: 3 de 60 eventos.
+
+   Otras causas posibles, que no se han verificado:
+   - el máximo temporal que usaron los autores;
+   - otra combinación de factores del `STPeff_LM`;
+   - diferencias en la interpolación vertical de los niveles de presión.
+3. **El máximo espacial infla los dos grupos.** El ICF mediano de los días sin evento pasa de 0 a 34,5, y ICF ≥ 20
+   marca más de la mitad de ellos. Un índice operativo que usara el máximo de vecindad necesitaría umbrales
+   propios. No se adoptan aquí: sería ajustar sobre la misma muestra.
+4. **Conclusión de la sensibilidad:**
+   - las conclusiones del §4 se mantienen (discriminación indicativa, régimen B mejor que A, SHERBE el mejor
+     puntaje individual);
+   - el umbral SHERBE ≥ 1 de Marín es reproducible **si se muestrea como ellos**;
+   - el umbral STP ≤ −0,3 sigue sin reproducirse.
+
+   `icf-v1` y la base operativa (punto más cercano) **no cambian**.
+
 ## 5. Limitaciones
 
 - **Muestra pequeña:** 60 eventos (14 trombas) y confiabilidad provisional. Los intervalos de confianza son amplios.
@@ -213,8 +266,8 @@ Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el
   depende de la climatología (los eventos son raros).
 - **Sub-registro:** el catálogo crece mucho desde 2010 por las redes sociales. Los días "sin evento" pueden haber
   tenido eventos no registrados, lo que eleva el FAR aparente.
-- **Representatividad:** se usa el punto de grilla más cercano y la hora redondeada. No se evaluó una ventana
-  temporal ni la vecindad espacial.
+- **Representatividad:** la base usa el punto de grilla más cercano y la hora redondeada. La vecindad espacial se
+  evaluó como sensibilidad (§4 bis); la ventana temporal no se ha evaluado.
 - **Circularidad parcial:** los umbrales del régimen B (Marín et al. 2024) se derivaron con ERA5 sobre tornados
   notables que probablemente están en esta muestra.
 - **Reanálisis frente a pronóstico:** ERA5 no es el pronóstico que verá el usuario. La validación de pronósticos
@@ -228,10 +281,10 @@ Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el
   en trombas.
 - **No se recomienda activar las alertas públicas con `icf-v1` tal como está**, por tres motivos:
   - el nivel "Vigilancia habitual" (ICF ≥ 20) no discrimina entre días convectivos;
-  - la implementación de STP y EBSMU no está verificada contra la referencia (thundeR);
+  - el umbral STP ≤ −0,3 no se reproduce, ni con la vecindad de Marín ni con las definiciones de thundeR (§4 bis);
   - la confiabilidad de los eventos no tiene revisión manual.
 - Pasos propuestos antes de reconsiderarlo:
-  - verificar EBSMU, la parcela ML y el STP contra thundeR;
+  - comparar el STP valor a valor con thundeR ejecutado (requiere compilarlo) y probar la ventana temporal;
   - revisar manualmente la confiabilidad A/B/C;
   - evaluar una `icf-v2` con más peso de SHERBE y umbrales de alerta basados en esta curva ROC. Sería una nueva
     versión con validación cruzada, no un ajuste sobre esta misma muestra.

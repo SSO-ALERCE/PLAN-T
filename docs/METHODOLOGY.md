@@ -167,12 +167,13 @@ el efecto de sus pesos, dominados por la cizalladura, y queda señalado para la 
 
 ## 8. Limitaciones conocidas de `icf-v1`
 
-El retroanálisis con ERA5 (60 eventos) está en [`docs/VALIDATION.md`](VALIDATION.md). Allí se detectó que STP ≤ −0,3 y SHERBE ≥ 1
-casi no se alcanzan con esta implementación, lo que apunta a diferencias con thundeR en EBSMU o en la parcela ML.
-
+El retroanálisis con ERA5 (60 eventos) está en [`docs/VALIDATION.md`](VALIDATION.md). Allí se detectó que, en el
+punto más cercano, STP ≤ −0,3 y SHERBE ≥ 1 casi no se alcanzan. La sensibilidad (§4 bis) explica lo de SHERBE: Marín
+usa el máximo en 0,5° × 0,5°. Lo de STP sigue sin explicarse: no lo resuelven las definiciones de thundeR (EBS al 50 %,
+parcela ML de 0–500 m). Evaluación de la Fase 4: [`docs/PROBABILISTIC.md`](PROBABILISTIC.md).
 
 - Sin calibrar ni validar. No se puede presentar como probabilidad.
-- EBSMU no está verificado contra thundeR.
+- STP no verificado valor a valor contra thundeR ejecutado (solo se comparó el código fuente).
 - La señal frontal es una hipótesis.
 - El régimen C no puntúa.
 - La resolución vertical de ECMWF es pobre bajo 700 hPa.
