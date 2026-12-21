@@ -45,11 +45,29 @@ export default async function SourcesPage() {
         </table>
       </div>
       <section className="rounded border border-line bg-surface p-3 text-sm">
-        <h2 className="mb-1 font-semibold">Metodología</h2>
-        <p className="text-muted">
-          El Índice de Condiciones Favorables (ICF) se incorpora en la Fase 2 con su documentación en <code>docs/METHODOLOGY.md</code>.
-          Convención del hemisferio sur: la helicidad ciclónica es negativa y se usa el movimiento de tormenta Bunkers left-mover.
-        </p>
+        <h2 id="metodologia" className="mb-1 font-semibold">Metodología (icf-v1)</h2>
+        <div className="space-y-2 text-muted">
+          <p>
+            El ICF es una <strong className="text-gray-100">categoría experimental de vigilancia de 0 a 100, no una probabilidad</strong>.
+            La versión icf-v1 es una hipótesis inicial sin calibrar ni validar.
+          </p>
+          <ul className="list-disc pl-5">
+            <li>Parámetros calculados con MetPy desde los perfiles de GFS, ECMWF e ICON (Open-Meteo), solo en pasos nativos del modelo.</li>
+            <li>Hemisferio sur: helicidad ciclónica negativa, movimiento de tormenta Bunkers left-mover. El índice usa −SRH (la anticiclónica no suma) y el STP conserva el signo.</li>
+            <li>Régimen B (bajo CAPE y alta cizalladura, el entorno documentado de los tornados chilenos): SRH 0–500 m normalizada a 75 m²/s² y SHERBE ≥ 1, de Marín et al. (2024).</li>
+            <li>Régimen A (supercelular): normalizaciones del SPC de EE. UU., declaradas como tales y pendientes de calibración local.</li>
+            <li>Régimen C (trombas): sin umbrales verificados todavía; no puntúa.</li>
+            <li>Si falta un ingrediente con peso ≥ 0,20, el resultado es &quot;Datos insuficientes&quot;; no se renormaliza.</li>
+            <li>Confianza alta, media o baja según plazo, datos faltantes, resolución vertical, dispersión entre modelos y estado de la fuente. Sin observaciones integradas, la máxima es media.</li>
+            <li>La ausencia de rayos nunca reduce el índice.</li>
+          </ul>
+          <p>
+            Fórmulas, fuentes de cada umbral, caso de estudio y limitaciones:{" "}
+            <a className="underline" href="https://github.com/SSO-ALERCE/PLAN-T/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noopener noreferrer">docs/METHODOLOGY.md</a>.
+            Referencia principal: Marín et al. (2024),{" "}
+            <a className="underline" href="https://doi.org/10.1175/MWR-D-23-0249.1" target="_blank" rel="noopener noreferrer">doi:10.1175/MWR-D-23-0249.1</a>.
+          </p>
+        </div>
       </section>
     </article>
   );

@@ -1,6 +1,7 @@
 import "server-only";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import type { LiveStatus, SeriesPoint } from "./format";
+import type { IndexRow } from "./icf";
 
 // Solo la anon key: lectura pública controlada por RLS (CLAUDE.md §1.3).
 function db() {
@@ -72,4 +73,15 @@ export async function getSeries(locationId: number, model: ModelId, hours = 72, 
     p_from: new Date(now - hours * 3600_000).toISOString(), p_to: new Date(now + hours * 3600_000).toISOString(),
     p_variables: variables ?? null,
   }));
+}
+
+// ICF (Fase 2): resultados por punto, modelo y hora de validez desde la corrida más reciente que la cubre.
+export async function getIndex(model: ModelId, opts: { locationId?: number; pastH?: number; aheadH?: number } = {}) {
+  const now = Date.now();
+  let q = db().from("index_latest_v").select("*").eq("model", model)
+    .gte("valid_time", new Date(now - (opts.pastH ?? 6) * 3600_000).toISOString())
+    .lte("valid_time", new Date(now + (opts.aheadH ?? 72) * 3600_000).toISOString())
+    .order("valid_time");
+  if (opts.locationId !== undefined) q = q.eq("location_id", opts.locationId);
+  return ok<IndexRow[]>(q);
 }

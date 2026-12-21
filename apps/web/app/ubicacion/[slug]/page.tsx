@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeriesChart, Sparkline } from "@/components/Charts";
-import { MODELS, getLatestRuns, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
+import { ContributionBars, IcfGauge, RegimeTable } from "@/components/Icf";
+import { MODELS, getIndex, getLatestRuns, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
+import { analysisText, currentIndex, peakAhead } from "@/lib/icf";
 import { currentPoint, fmtAge, fmtBoth, fmtNumber, trend, type SeriesPoint } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +20,20 @@ const CARDS: { v: string; label: string; digits: number; trendH?: number; help: 
   { v: "wind_gusts_10m", label: "Ráfagas 10 m", digits: 1, help: "Ráfaga máxima a 10 m." },
   { v: "boundary_layer_height", label: "Altura capa límite", digits: 0, help: "Espesor de la capa de mezcla." },
 ];
-const PHASE2 = ["Cizalladura 0–1 y 0–6 km", "SRH 0–1 y 0–3 km (Bunkers left-mover)", "LCL", "Skew-T e hodógrafo"];
+const PENDING = ["Skew-T e hodógrafo", "Régimen C (trombas): requiere SST y umbrales verificados",
+  "Integración de observaciones al índice (hasta entonces la confianza máxima es media)"];
+const DERIVED: { k: string; label: string; unit: string; d: number; help: string }[] = [
+  { k: "mlcape", label: "MLCAPE", unit: "J/kg", d: 0, help: "Parcela mezclada 100 hPa." },
+  { k: "mucape", label: "MUCAPE", unit: "J/kg", d: 0, help: "Parcela más inestable." },
+  { k: "mllcl_m", label: "LCL (ML)", unit: "m", d: 0, help: "Base de nube estimada sobre el terreno del modelo." },
+  { k: "srh0500", label: "SRH 0–500 m", unit: "m²/s²", d: 0, help: "Bunkers left-mover; negativo = ciclónico (HS)." },
+  { k: "srh01", label: "SRH 0–1 km", unit: "m²/s²", d: 0, help: "Bunkers left-mover; negativo = ciclónico (HS)." },
+  { k: "bwd01_ms", label: "Cizalladura 0–1 km", unit: "m/s", d: 1, help: "Diferencia vectorial del viento." },
+  { k: "bwd06_ms", label: "Cizalladura 0–6 km", unit: "m/s", d: 1, help: "Diferencia vectorial del viento." },
+  { k: "sherbe", label: "SHERBE", unit: "", d: 2, help: "Umbral ≥ 1 en Chile (Marín et al. 2024)." },
+  { k: "stp_marin", label: "STP (Marín)", unit: "", d: 2, help: "Con signo; ≤ −0,3 favorable en Chile." },
+  { k: "frontal_signal", label: "Señal frontal", unit: "", d: 2, help: "Hipótesis: fracción de 3 criterios en ±3 h." },
+];
 
 export default async function LocationPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ modelo?: string; horas?: string }>;
@@ -29,7 +44,10 @@ export default async function LocationPage({ params, searchParams }: {
   const hours = [24, 48, 72].includes(Number(sp.horas)) ? Number(sp.horas) : 72;
   const loc = (await getLocations()).find((l) => l.slug === slug);
   if (!loc) notFound();
-  const [series, runs, lightning] = await Promise.all([getSeries(loc.id, model, hours), getLatestRuns(), getLightning()]);
+  const [series, runs, lightning, index] = await Promise.all([getSeries(loc.id, model, hours), getLatestRuns(), getLightning(),
+    getIndex(model, { locationId: loc.id, pastH: hours, aheadH: hours })]);
+  const icfNow = currentIndex(index);
+  const icfPeak = peakAhead(index, 24);
   const run = runs.find((r) => r.model === model);
   const glm = lightning.find((l) => l.location_id === loc.id);
   const now = Date.now();
@@ -63,6 +81,57 @@ export default async function LocationPage({ params, searchParams }: {
         Corrida vigente {model}: {run ? `${fmtBoth(run.init_time)} (${fmtAge(run.init_time)})` : "Sin dato"} ·{" "}
         <a className="underline" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
       </p>
+
+      <section aria-labelledby="icf" className="grid gap-4 rounded border border-line bg-surface p-3 lg:grid-cols-[320px_1fr]">
+        <div className="space-y-3">
+          <h2 id="icf" className="font-semibold">Índice de Condiciones Favorables</h2>
+          <IcfGauge row={icfNow} />
+          {icfNow ? (
+            <>
+              <p className="text-sm">{analysisText(icfNow)}</p>
+              <p className="text-xs text-muted">
+                Confianza <strong className="text-gray-100">{icfNow.confidence}</strong>
+                {icfNow.confidence_reasons.length ? `: ${icfNow.confidence_reasons.join("; ")}` : ""}.
+                {icfNow.model_spread !== null ? ` Dispersión entre modelos: ${Math.round(icfNow.model_spread)} puntos.` : ""}
+              </p>
+              <p className="text-[11px] text-muted">
+                Válido {fmtBoth(icfNow.valid_time)} · plazo {Math.round(icfNow.lead_hours)} h · corrida {model}{" "}
+                {new Date(icfNow.init_time).toISOString().slice(0, 13)}Z · {icfNow.model_version} · calculado {fmtBoth(icfNow.computed_at)}
+              </p>
+              <p className="text-xs">Máximo próximas 24 h: {icfPeak?.icf != null ? `${Math.round(icfPeak.icf)} (${fmtBoth(icfPeak.valid_time)})` : "Sin dato"}</p>
+            </>
+          ) : <p className="text-sm">Sin dato: el motor no ha publicado resultados para esta corrida.</p>}
+        </div>
+        {icfNow && (
+          <div className="space-y-4">
+            {icfNow.icf !== null && <ContributionBars row={icfNow} />}
+            <RegimeTable row={icfNow} />
+            <SeriesChart data={index.map((r) => ({ t: new Date(r.valid_time).getTime(), v: r.icf }))} now={now} unit="0–100" label="ICF" />
+          </div>
+        )}
+      </section>
+
+      {icfNow && (
+        <section aria-labelledby="derivados" className="rounded border border-line bg-surface p-3">
+          <h2 id="derivados" className="mb-2 font-semibold">Parámetros derivados (vigentes)</h2>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {DERIVED.map((d) => {
+              const v = icfNow.inputs[d.k];
+              return (
+                <div key={d.k} className="rounded border border-line p-2">
+                  <h3 className="text-xs">{d.label}</h3>
+                  <p className="text-lg font-semibold">{fmtNumber(v, d.d)} <span className="text-xs font-normal text-muted">{v == null ? "" : d.unit}</span></p>
+                  <p className="text-[11px] text-gray-300">{d.help}</p>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-muted">
+            Calculados con MetPy desde el perfil del modelo (punto de grilla más cercano). Con menos de 3 niveles bajo 1 km,
+            SRH 0–500 m y cizalladura 0–1 km tienen incertidumbre alta (ECMWF en Open-Meteo: solo 1000, 925 y 850 hPa bajo 700 hPa).
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="tarjetas">
         <h2 id="tarjetas" className="sr-only">Variables</h2>
@@ -126,8 +195,8 @@ export default async function LocationPage({ params, searchParams }: {
       </section>
 
       <section className="rounded border border-line bg-surface p-3 text-sm text-muted">
-        <h2 className="mb-1 font-semibold text-gray-100">Pendiente para la Fase 2</h2>
-        <ul className="list-disc pl-5">{PHASE2.map((p) => <li key={p}>{p}</li>)}</ul>
+        <h2 className="mb-1 font-semibold text-gray-100">Pendiente</h2>
+        <ul className="list-disc pl-5">{PENDING.map((p) => <li key={p}>{p}</li>)}</ul>
       </section>
     </article>
   );
