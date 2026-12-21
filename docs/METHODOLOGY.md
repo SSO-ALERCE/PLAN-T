@@ -167,6 +167,10 @@ el efecto de sus pesos, dominados por la cizalladura, y queda señalado para la 
 
 ## 8. Limitaciones conocidas de `icf-v1`
 
+El retroanálisis con ERA5 (60 eventos) está en [`docs/VALIDATION.md`](VALIDATION.md). Allí se detectó que STP ≤ −0,3 y SHERBE ≥ 1
+casi no se alcanzan con esta implementación, lo que apunta a diferencias con thundeR en EBSMU o en la parcela ML.
+
+
 - Sin calibrar ni validar. No se puede presentar como probabilidad.
 - EBSMU no está verificado contra thundeR.
 - La señal frontal es una hipótesis.

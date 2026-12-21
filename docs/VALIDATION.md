@@ -1,0 +1,246 @@
+# Informe de validación del ICF · `icf-v1` (retroanálisis con ERA5)
+
+> **Estado: informe preliminar para revisión.** Las alertas siguen en **modo interno**
+> (`sevt.settings.alerts_mode = 'interna'`). Este informe **no** recomienda activarlas públicamente: ver §6.
+> El ICF es una categoría experimental de vigilancia, no una probabilidad. Las métricas son **indicativas**
+> por el tamaño de la muestra (sección 10 del requerimiento).
+
+Reproducción: `python -m sevt_engine.retro --catalog <xlsx del DOI> --cache <dir>` (semilla 20261221) y
+`python -m sevt_engine.report docs/validation/retro_summary.json`. Resultados por muestra en
+`docs/validation/retro_samples.csv` (solo identificadores del catálogo, sin fechas ni coordenadas: el dataset no
+declara licencia).
+
+## 1. Datos
+
+- **Reanálisis:** ERA5 vía ARCO-ERA5 (Google Research): horario, 0,25°, 37 niveles de presión. Se usa el punto de
+  grilla más cercano, sin interpolar. Lector validado contra el radiosondeo real UWyo 85799 del 2025-05-25 12Z
+  (diferencias ≤ 0,8 °C en temperatura y ≤ 2 m/s en viento entre 925 y 500 hPa; `engine/tests/test_retro.py`).
+  *Contiene información modificada del Copernicus Climate Change Service (ERA5). Ni la Comisión Europea ni el ECMWF
+  son responsables del uso que se haga de esta información.*
+- **Eventos:** catálogo Bastías-Curivil et al. (2024), [doi:10.6084/m9.figshare.25119566](https://doi.org/10.6084/m9.figshare.25119566), v5.
+- **Motor:** el mismo código de producción (`params-v1`, `icf-v1`). Los parámetros se calculan desde el perfil ERA5
+  (HR obtenida de la humedad específica con MetPy) y la señal frontal desde la superficie ERA5 en t−3 h, t y t+3 h.
+
+## 2. Selección de la muestra
+
+**Eventos:**
+
+- Registros del centro-sur (latitud −44,5° a −32°) con coordenadas numéricas, desde 1980 y con hora UTC exacta.
+  1980 es una decisión del proyecto: corresponde al período con asimilación satelital en ERA5.
+- Se excluye CL0099 por la inconsistencia de fecha documentada en `SOURCES.md` §12.
+- La hora ERA5 es la hora UTC del evento redondeada a la hora más cercana.
+- Si la hora local es mayor que la UTC, se suma un día a la fecha (el evento cruzó la medianoche UTC).
+- Resultado: **60 eventos**. Hay 38 registros del dominio excluidos:
+  - 20 anteriores a 1980;
+  - 15 sin hora UTC exacta (rangos o "-");
+  - 2 sin coordenadas;
+  - 1 por inconsistencia (CL0099).
+
+**Días sin evento** (2 por evento, semilla fija). Cada uno usa el mismo punto y la misma hora UTC del evento, en
+otro año entre 1980 y 2026, dentro de ±15 días del mismo día del año, y a más de 3 días de cualquier registro del
+catálogo completo. Hay **120 días sin evento**.
+
+**Confiabilidad.** La clasificación A/B/C es **provisional y automática**, a partir de los dominios citados:
+
+- A: fuente oficial o científica.
+- B: prensa o registro audiovisual enlazado.
+- C: el resto.
+
+Falta la revisión manual que exige la sección 9 (por ejemplo, comprobar que el video exista y sea coherente).
+
+## 3. Resultados
+
+<!-- Generado por `python -m sevt_engine.report docs/validation/retro_summary.json`. No editar a mano. -->
+
+- Eventos: **60** · días sin evento: **120** · semilla 20261221 · 2 días sin evento por evento.
+- Configuración: `icf-v1` / `params-v1` · ERA5 hasta 2026-09-30 (ERA5T hasta 2026-12-15) · generado 2026-12-21 18:30 UTC.
+- Registros del dominio excluidos: 38 (motivos en `retro_summary.json`).
+
+### Subconjunto: todos
+
+60 eventos y 120 días sin evento; 0 muestras con datos insuficientes (excluidas de las tablas por umbral).
+
+| Criterio | a | b | c | d | POD | FAR* | CSI | Sesgo |
+|---|---|---|---|---|---|---|---|---|
+| ICF ≥ 20 | 57 | 54 | 3 | 66 | 0,95 | 0,49 | 0,50 | 1,85 |
+| ICF ≥ 40 | 54 | 40 | 6 | 80 | 0,90 | 0,43 | 0,54 | 1,57 |
+| ICF ≥ 60 | 43 | 16 | 17 | 104 | 0,72 | 0,27 | 0,57 | 0,98 |
+| Régimen B ≥ 40 | 51 | 31 | 9 | 89 | 0,85 | 0,38 | 0,56 | 1,37 |
+| Régimen A ≥ 40 | 45 | 28 | 15 | 92 | 0,75 | 0,38 | 0,51 | 1,22 |
+| SHERBE ≥ 1 (Marín 2024) | 15 | 2 | 45 | 118 | 0,25 | 0,12 | 0,24 | 0,28 |
+| STP ≤ −0,3 (Marín 2024) | 0 | 1 | 60 | 119 | 0,00 | 1,00 | 0,00 | 0,02 |
+
+| Puntaje | n | AUC | IC 95 % (bootstrap) |
+|---|---|---|---|
+| ICF (máx. regímenes) | 180 | 0,87 | 0,82–0,92 |
+| ICF régimen A | 180 | 0,81 | 0,74–0,87 |
+| ICF régimen B | 180 | 0,86 | 0,80–0,92 |
+| SHERBE | 180 | 0,88 | 0,82–0,93 |
+| −STP Marín | 180 | 0,73 | 0,66–0,80 |
+| MLCAPE | 180 | 0,84 | 0,77–0,90 |
+| −SRH 0–500 m | 180 | 0,76 | 0,69–0,83 |
+
+### Subconjunto: eventos A/B + nulos
+
+50 eventos y 120 días sin evento; 0 muestras con datos insuficientes (excluidas de las tablas por umbral).
+
+| Criterio | a | b | c | d | POD | FAR* | CSI | Sesgo |
+|---|---|---|---|---|---|---|---|---|
+| ICF ≥ 20 | 47 | 54 | 3 | 66 | 0,94 | 0,53 | 0,45 | 2,02 |
+| ICF ≥ 40 | 44 | 40 | 6 | 80 | 0,88 | 0,48 | 0,49 | 1,68 |
+| ICF ≥ 60 | 35 | 16 | 15 | 104 | 0,70 | 0,31 | 0,53 | 1,02 |
+| Régimen B ≥ 40 | 41 | 31 | 9 | 89 | 0,82 | 0,43 | 0,51 | 1,44 |
+| Régimen A ≥ 40 | 38 | 28 | 12 | 92 | 0,76 | 0,42 | 0,49 | 1,32 |
+| SHERBE ≥ 1 (Marín 2024) | 14 | 2 | 36 | 118 | 0,28 | 0,12 | 0,27 | 0,32 |
+| STP ≤ −0,3 (Marín 2024) | 0 | 1 | 50 | 119 | 0,00 | 1,00 | 0,00 | 0,02 |
+
+| Puntaje | n | AUC | IC 95 % (bootstrap) |
+|---|---|---|---|
+| ICF (máx. regímenes) | 170 | 0,86 | 0,79–0,92 |
+| ICF régimen A | 170 | 0,82 | 0,74–0,88 |
+| ICF régimen B | 170 | 0,85 | 0,78–0,91 |
+| SHERBE | 170 | 0,87 | 0,80–0,93 |
+| −STP Marín | 170 | 0,75 | 0,67–0,82 |
+| MLCAPE | 170 | 0,84 | 0,77–0,91 |
+| −SRH 0–500 m | 170 | 0,76 | 0,68–0,83 |
+
+### Subconjunto: tornados (incl. a tierra) + nulos
+
+41 eventos y 120 días sin evento; 0 muestras con datos insuficientes (excluidas de las tablas por umbral).
+
+| Criterio | a | b | c | d | POD | FAR* | CSI | Sesgo |
+|---|---|---|---|---|---|---|---|---|
+| ICF ≥ 20 | 40 | 54 | 1 | 66 | 0,98 | 0,57 | 0,42 | 2,29 |
+| ICF ≥ 40 | 38 | 40 | 3 | 80 | 0,93 | 0,51 | 0,47 | 1,90 |
+| ICF ≥ 60 | 31 | 16 | 10 | 104 | 0,76 | 0,34 | 0,54 | 1,15 |
+| Régimen B ≥ 40 | 36 | 31 | 5 | 89 | 0,88 | 0,46 | 0,50 | 1,63 |
+| Régimen A ≥ 40 | 32 | 28 | 9 | 92 | 0,78 | 0,47 | 0,46 | 1,46 |
+| SHERBE ≥ 1 (Marín 2024) | 11 | 2 | 30 | 118 | 0,27 | 0,15 | 0,26 | 0,32 |
+| STP ≤ −0,3 (Marín 2024) | 0 | 1 | 41 | 119 | 0,00 | 1,00 | 0,00 | 0,02 |
+
+| Puntaje | n | AUC | IC 95 % (bootstrap) |
+|---|---|---|---|
+| ICF (máx. regímenes) | 161 | 0,89 | 0,83–0,94 |
+| ICF régimen A | 161 | 0,83 | 0,75–0,90 |
+| ICF régimen B | 161 | 0,88 | 0,82–0,94 |
+| SHERBE | 161 | 0,90 | 0,84–0,95 |
+| −STP Marín | 161 | 0,77 | 0,68–0,86 |
+| MLCAPE | 161 | 0,85 | 0,77–0,92 |
+| −SRH 0–500 m | 161 | 0,78 | 0,70–0,86 |
+
+### Subconjunto: trombas + nulos
+
+14 eventos y 120 días sin evento; 0 muestras con datos insuficientes (excluidas de las tablas por umbral).
+
+| Criterio | a | b | c | d | POD | FAR* | CSI | Sesgo |
+|---|---|---|---|---|---|---|---|---|
+| ICF ≥ 20 | 12 | 54 | 2 | 66 | 0,86 | 0,82 | 0,18 | 4,71 |
+| ICF ≥ 40 | 11 | 40 | 3 | 80 | 0,79 | 0,78 | 0,20 | 3,64 |
+| ICF ≥ 60 | 8 | 16 | 6 | 104 | 0,57 | 0,67 | 0,27 | 1,71 |
+| Régimen B ≥ 40 | 10 | 31 | 4 | 89 | 0,71 | 0,76 | 0,22 | 2,93 |
+| Régimen A ≥ 40 | 8 | 28 | 6 | 92 | 0,57 | 0,78 | 0,19 | 2,57 |
+| SHERBE ≥ 1 (Marín 2024) | 3 | 2 | 11 | 118 | 0,21 | 0,40 | 0,19 | 0,36 |
+| STP ≤ −0,3 (Marín 2024) | 0 | 1 | 14 | 119 | 0,00 | 1,00 | 0,00 | 0,07 |
+
+| Puntaje | n | AUC | IC 95 % (bootstrap) |
+|---|---|---|---|
+| ICF (máx. regímenes) | 134 | 0,79 | 0,63–0,92 |
+| ICF régimen A | 134 | 0,73 | 0,59–0,86 |
+| ICF régimen B | 134 | 0,78 | 0,61–0,91 |
+| SHERBE | 134 | 0,81 | 0,63–0,93 |
+| −STP Marín | 134 | 0,69 | 0,55–0,83 |
+| MLCAPE | 134 | 0,77 | 0,61–0,89 |
+| −SRH 0–500 m | 134 | 0,71 | 0,59–0,82 |
+
+### Subconjunto: solo muestras con MUCAPE > 0
+
+54 eventos y 47 días sin evento; 0 muestras con datos insuficientes (excluidas de las tablas por umbral).
+
+| Criterio | a | b | c | d | POD | FAR* | CSI | Sesgo |
+|---|---|---|---|---|---|---|---|---|
+| ICF ≥ 20 | 54 | 45 | 0 | 2 | 1,00 | 0,45 | 0,55 | 1,83 |
+| ICF ≥ 40 | 52 | 33 | 2 | 14 | 0,96 | 0,39 | 0,60 | 1,57 |
+| ICF ≥ 60 | 43 | 13 | 11 | 34 | 0,80 | 0,23 | 0,64 | 1,04 |
+| Régimen B ≥ 40 | 51 | 31 | 3 | 16 | 0,94 | 0,38 | 0,60 | 1,52 |
+| Régimen A ≥ 40 | 43 | 21 | 11 | 26 | 0,80 | 0,33 | 0,57 | 1,19 |
+| SHERBE ≥ 1 (Marín 2024) | 15 | 2 | 39 | 45 | 0,28 | 0,12 | 0,27 | 0,31 |
+| STP ≤ −0,3 (Marín 2024) | 0 | 1 | 54 | 46 | 0,00 | 1,00 | 0,00 | 0,02 |
+
+| Puntaje | n | AUC | IC 95 % (bootstrap) |
+|---|---|---|---|
+| ICF (máx. regímenes) | 101 | 0,80 | 0,70–0,88 |
+| ICF régimen A | 101 | 0,75 | 0,65–0,84 |
+| ICF régimen B | 101 | 0,81 | 0,72–0,89 |
+| SHERBE | 101 | 0,86 | 0,77–0,92 |
+| −STP Marín | 101 | 0,72 | 0,63–0,81 |
+| MLCAPE | 101 | 0,77 | 0,67–0,87 |
+| −SRH 0–500 m | 101 | 0,69 | 0,58–0,80 |
+
+\* FAR depende de la proporción eventos/días sin evento fijada en la muestra (1:2); no es la tasa de falsas alarmas operativa.
+
+
+## 4. Lectura de los resultados
+
+1. **Contra días sin evento al azar, la discriminación es alta** (AUC del ICF 0,87; IC 0,82–0,92). Pero esa
+   comparación es fácil: la mitad de los días sin evento no tiene inestabilidad (MLCAPE mediana 0). La MLCAPE sola
+   ya alcanza un AUC de 0,84.
+2. **La comparación exigente es la de muestras con MUCAPE > 0** (54 eventos y 47 días convectivos sin evento):
+   - AUC del ICF: 0,80 (IC 0,70–0,88).
+   - **ICF ≥ 20 no discrimina:** marca 45 de 47 días convectivos sin evento. El nivel "Vigilancia habitual"
+     (20–39) se activaría casi cada día convectivo de la estación fría.
+   - **ICF ≥ 60:** POD 0,80 y FAR muestral 0,23.
+   - **El régimen B (HSLC) supera al A** (AUC 0,81 contra 0,75), coherente con el entorno chileno documentado.
+   - **El SHERBE continuo es el mejor puntaje individual** (AUC 0,86).
+3. **Discrepancia con Marín et al. (2024).** Con este código, STP ≤ −0,3 casi nunca se cumple (0 de 60 eventos) y
+   SHERBE ≥ 1 solo en el 25 % de los eventos. En los eventos:
+   - la MLCAPE mediana es 39 J/kg, frente a 273 J/kg de MUCAPE;
+   - la EBSMU mediana es 13,5 m/s, apenas sobre el piso de 12,5 m/s del término de cizalladura del STP.
+   Lo más probable es que la parcela mezclada (aquí 100 hPa) y/o la EBSMU (marcada [CONFIRMAR]) no sean
+   equivalentes a las del paquete thundeR que usó Marín. **No se ajustó nada para acercar los resultados.** Antes
+   de usar esos umbrales hay que verificar la implementación contra thundeR.
+4. **Trombas** (14 eventos): la discriminación es menor (AUC 0,79; IC 0,63–0,92) y el FAR muestral alto. Era
+   esperable, porque el régimen C no puntúa en `icf-v1` y las trombas se evalúan con ingredientes de tornado.
+5. **Fallos del ICF (eventos con ICF < 40):** CL0022, CL0047, CL0074, CL0079, CL0085 y CL0091. Cuatro de ellos
+   tienen MUCAPE 0 en ERA5 a la hora redondeada. Eso es compatible con la resolución de 0,25°, el desfase de hora o
+   la ubicación del evento, y no permite concluir nada sobre el índice.
+6. **Puerto Varas 2025-05-25 (CL0098):** ICF 83 en el régimen B, con SHERBE 1,23 y SRH500 −201 m²/s². Es coherente
+   con el análisis previo hecho con GFS (`METHODOLOGY.md` §7).
+
+## 5. Limitaciones
+
+- **Muestra pequeña:** 60 eventos (14 trombas) y confiabilidad provisional. Los intervalos de confianza son amplios.
+- **FAR muestral:** depende de la proporción 1:2 elegida. No estima la tasa de falsas alarmas operativa, que
+  depende de la climatología (los eventos son raros).
+- **Sub-registro:** el catálogo crece mucho desde 2010 por las redes sociales. Los días "sin evento" pueden haber
+  tenido eventos no registrados, lo que eleva el FAR aparente.
+- **Representatividad:** se usa el punto de grilla más cercano y la hora redondeada. No se evaluó una ventana
+  temporal ni la vecindad espacial.
+- **Circularidad parcial:** los umbrales del régimen B (Marín et al. 2024) se derivaron con ERA5 sobre tornados
+  notables que probablemente están en esta muestra.
+- **Reanálisis frente a pronóstico:** ERA5 no es el pronóstico que verá el usuario. La validación de pronósticos
+  (GFS, ECMWF e ICON a 24–72 h) queda pendiente y requiere acumular corridas operativas.
+- **Señal frontal:** la heurística (hipótesis) aporta poco: su mediana en los eventos es 0,33 y su p90 en los
+  días sin evento es 0,67.
+
+## 6. Conclusión y recomendación
+
+- El ICF `icf-v1` muestra capacidad de discriminación **indicativa** en ERA5. Es mejor en el régimen HSLC y peor
+  en trombas.
+- **No se recomienda activar las alertas públicas con `icf-v1` tal como está**, por tres motivos:
+  - el nivel "Vigilancia habitual" (ICF ≥ 20) no discrimina entre días convectivos;
+  - la implementación de STP y EBSMU no está verificada contra la referencia (thundeR);
+  - la confiabilidad de los eventos no tiene revisión manual.
+- Pasos propuestos antes de reconsiderarlo:
+  - verificar EBSMU, la parcela ML y el STP contra thundeR;
+  - revisar manualmente la confiabilidad A/B/C;
+  - evaluar una `icf-v2` con más peso de SHERBE y umbrales de alerta basados en esta curva ROC. Sería una nueva
+    versión con validación cruzada, no un ajuste sobre esta misma muestra.
+- La decisión de pasar las alertas a modo público corresponde a quienes aprueben este informe, y requiere una
+  migración que cambie `alerts_mode` citando la versión aprobada.
+
+## Referencias
+
+- Bastías-Curivil et al. (2024). *Tornadoes and Waterspouts in Chile*. figshare, doi:10.6084/m9.figshare.25119566 (v5).
+- Marín, J. C., et al. (2024). *Monthly Weather Review* 152(8), 1803–1819. doi:10.1175/MWR-D-23-0249.1
+- Carver, R. W., y A. Merose (2023). ARCO-ERA5: An Analysis-Ready Cloud-Optimized Reanalysis Dataset. 22nd Conf. on AI for Env. Science, AMS.
+- Hersbach, H., et al. (2017). Complete ERA5: Fifth generation of ECMWF atmospheric reanalyses of the global climate. C3S CDS.
