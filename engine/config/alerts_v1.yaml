@@ -1,0 +1,45 @@
+# Alertas preventivas — versión 1 (sección 8 del requerimiento). MODO INTERNO hasta aprobar docs/VALIDATION.md.
+# Las alertas se calculan y guardan, pero RLS impide su lectura pública mientras sevt.settings.alerts_mode = 'interna'.
+version: "alerts-v1"
+mode: interna
+window_hours: 24                 # ventana evaluada: próximas 24 h de cada corrida
+confidence_ok: [media, alta]     # confianza mínima exigida (sin observaciones el máximo es "media")
+levels:
+  vigilancia_habitual:
+    label: "Vigilancia habitual"
+    rank: 1
+    activate: "ICF 20–39 (máximo de los modelos, última corrida)"
+    activate_min: 20
+    deactivate_below: 20
+    deactivate_cycles: 1
+  condiciones_favorables:
+    label: "Condiciones favorables"
+    rank: 2
+    activate: "ICF ≥ 40 en dos corridas consecutivas del mismo modelo y confianza media/alta"
+    activate_min: 40
+    consecutive_runs: 2
+    deactivate_below: 30
+    deactivate_cycles: 2
+  vigilancia_reforzada:
+    label: "Vigilancia reforzada"
+    rank: 3
+    activate: "ICF ≥ 60 con acuerdo de ≥ 2 modelos (última corrida) y confianza media/alta"
+    activate_min: 60
+    min_models: 2
+    deactivate_below: 50
+    deactivate_cycles: 2
+    observational_evidence: "no implementada: no hay fuente observacional verificada de tornados/trombas"
+links:
+  - {label: "SENAPRED — alertas oficiales", url: "https://www.senapred.cl/alertas/"}
+  - {label: "Dirección Meteorológica de Chile", url: "https://www.meteochile.gob.cl/"}
+recommendations:   # plantillas editables, textos de la sección 8
+  terrestre:
+    - "Asegurar objetos sueltos y estructuras livianas."
+    - "Identificar refugio en una construcción sólida, lejos de ventanas."
+    - "Seguir los canales oficiales de SENAPRED."
+  maritima:
+    - "Revisar el pronóstico antes de zarpar."
+    - "Vigilar nubes de base baja o con embudo."
+    - "Alejarse de cualquier tromba en dirección perpendicular a su desplazamiento."
+    - "Asegurar carga y equipos en cubierta y en centros de cultivo."
+    - "Mantener comunicación con la Capitanía de Puerto."

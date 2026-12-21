@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv venv -p 3.12 && uv pip install -e ../ingest -e '.[dev]'
+      - run: uv venv -p 3.12 && uv pip install -e ../ingest -e '.[dev,retro]'
       - run: .venv/bin/ruff check .
       - run: .venv/bin/pytest -q
 

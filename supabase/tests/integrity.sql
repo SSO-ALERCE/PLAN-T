@@ -64,4 +64,36 @@ do $$ begin
 end $$;
 reset role;
 
+-- 8. Alertas en modo interno: anon no las ve aunque existan
+insert into sevt.alerts (location_id, level, window_start, window_end, basis, recommendations, links, rules_version, mode)
+select id, 'condiciones_favorables', now(), now() + interval '24 hours', '{}'::jsonb, '{x}', '[]'::jsonb, 'test', 'interna'
+from sevt.locations limit 1;
+set role anon;
+do $$ declare n int; begin
+  select count(*) into n from sevt.alerts;
+  if n > 0 then raise exception 'anon leyó % alertas en modo interno', n; end if;
+end $$;
+reset role;
+delete from sevt.alerts where rules_version = 'test';
+
+-- 9. Suscripciones: cada usuario ve solo las suyas
+insert into sevt.alert_subscriptions (user_id, commune_slug)
+values ('00000000-0000-0000-0000-000000000001', (select slug from sevt.communes limit 1)),
+       ('00000000-0000-0000-0000-000000000002', (select slug from sevt.communes limit 1));
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$ declare n int; begin
+  select count(*) into n from sevt.alert_subscriptions;
+  if n <> 1 then raise exception 'un usuario ve % suscripciones (esperado 1)', n; end if;
+end $$;
+reset role;
+reset request.jwt.claim.sub;
+delete from sevt.alert_subscriptions;
+
+-- 10. RLS activo en todas las tablas del esquema
+do $$ declare n int; begin
+  select count(*) into n from pg_tables where schemaname = 'sevt' and not rowsecurity;
+  if n > 0 then raise exception '% tablas sin RLS', n; end if;
+end $$;
+
 select 'integrity OK' as result;

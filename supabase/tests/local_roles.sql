@@ -14,3 +14,10 @@ do $$ begin
   end if;
 end $$;
 grant anon, authenticated, service_role to authenticator;
+
+-- Emulación local de auth.uid() de Supabase (solo pruebas; en Supabase ya existe).
+create schema if not exists auth;
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+grant usage on schema auth to anon, authenticated, service_role;
