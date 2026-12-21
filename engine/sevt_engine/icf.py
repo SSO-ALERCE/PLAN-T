@@ -114,7 +114,7 @@ def evaluate(p: dict, cfg: dict) -> dict:
     }
 
 
-def confidence(*, lead_hours: float, missing_minor: bool, levels_below_1km: int, model_spread: float | None,
+def confidence(*, lead_hours: float, missing_minor: bool, levels_below_1km: int | None, model_spread: float | None,
                source_degraded: bool, has_observations: bool, cfg: dict) -> tuple[str, list[str]]:
     score, reasons = 3, []
     if lead_hours > 48:
@@ -123,7 +123,7 @@ def confidence(*, lead_hours: float, missing_minor: bool, levels_below_1km: int,
     if missing_minor:
         score -= 1
         reasons.append("falta un ingrediente de peso menor")
-    if levels_below_1km < 3:
+    if levels_below_1km is not None and levels_below_1km < 3:  # None: sin perfil (ya es datos insuficientes)
         score -= 1
         reasons.append(f"solo {levels_below_1km} niveles bajo 1 km")
     if model_spread is None:

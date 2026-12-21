@@ -46,5 +46,7 @@ def test_missing_surface_pressure_declares_instead_of_filling():
     surface = [s for s in surface if s["variable"] != "surface_pressure"]
     derived, index = job.compute_location(run, profiles, surface, CFG)
     assert all(r["status"] == "datos_insuficientes" and r["icf"] is None for r in index)
+    final = job.finalize(index, CFG, source_degraded=False)
+    assert not any("niveles bajo 1 km" in x for r in final for x in r["confidence_reasons"])
     cape = [d for d in derived if d["parameter"] == "mlcape"]
     assert all(d["value"] is None and "perfil no construible" in d["missing_reason"] for d in cape)

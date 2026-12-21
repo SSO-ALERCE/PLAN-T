@@ -62,8 +62,11 @@ def compute_location(run: dict, profiles: list[dict], surface: list[dict], cfg: 
             res = params.compute(prof)
             vals, missing, nlev, nb1 = res.values, res.missing, res.profile_levels, res.levels_below_1km
         except ValueError as e:  # perfil no construible: se declara, no se rellena
-            vals, missing, nlev, nb1 = {k: None for k in UNITS if k != "frontal_signal"}, {}, 0, 0
+            vals, nlev, nb1 = {k: None for k in UNITS if k != "frontal_signal"}, 0, 0
             missing = {k: f"perfil no construible: {e}" for k in vals}
+            prof_ok = False
+        else:
+            prof_ok = True
         vals = dict(vals)
         vals["frontal_signal"] = icf.frontal_signal(tu, i, col["pressure_msl"], col["temperature_2m"],
                                                     col["wind_direction_10m"], cfg)
@@ -82,7 +85,8 @@ def compute_location(run: dict, profiles: list[dict], surface: list[dict], cfg: 
                       "level_label": ev["level"]["label"] if ev["level"] else None,
                       "level_color": ev["level"]["color"] if ev["level"] else None,
                       "lead_hours": (t - init).total_seconds() / 3600, "regimes": ev["regimes"],
-                      "inputs": {k: vals.get(k) for k in UNITS}, "_levels_below_1km": nb1})
+                      "inputs": {k: vals.get(k) for k in UNITS},
+                      "_levels_below_1km": nb1 if prof_ok else None})
     return derived, index
 
 
