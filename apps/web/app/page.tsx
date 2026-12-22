@@ -1,15 +1,24 @@
 import Link from "next/link";
 import { MapLoader } from "@/components/MapLoader";
-import { MODELS, getLatestRuns, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
+import { IcfBadge } from "@/components/Icf";
+import { MODELS, getIndex, getLatestRuns, getLightning, getLocations, getSeries, parseModel } from "@/lib/data";
+import { NO_DATA_COLOR, REGIME_LABEL, currentIndex, peakAhead } from "@/lib/icf";
 import { currentPoint, fmtBoth, fmtNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ modelo?: string }> }) {
   const model = parseModel((await searchParams).modelo);
-  const [locations, lightning, runs] = await Promise.all([getLocations(), getLightning(), getLatestRuns()]);
+  const [locations, lightning, runs, index] = await Promise.all([getLocations(), getLightning(), getLatestRuns(),
+    getIndex(model, { pastH: 6, aheadH: 24 })]);
   const run = runs.find((r) => r.model === model);
   const byLoc = new Map(lightning.map((l) => [l.location_id, l]));
+  const icfByLoc = new Map(locations.map((l) => {
+    const rows = index.filter((r) => r.location_id === l.id);
+    return [l.id, { now: currentIndex(rows), peak: peakAhead(rows, 24) }];
+  }));
+  const ranking = [...locations].sort((a, b) =>
+    (icfByLoc.get(b.id)?.now?.icf ?? -1) - (icfByLoc.get(a.id)?.now?.icf ?? -1));
   const rows = await Promise.all(locations.map(async (loc) => {
     const series = await getSeries(loc.id, model, 6, ["cape", "temperature_2m", "wind_gusts_10m"]);
     const get = (v: string) => currentPoint(series.filter((p) => p.variable === v));
@@ -32,7 +41,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         </div>
         <MapLoader points={locations.map((l) => {
           const g = byLoc.get(l.id);
-          return { slug: l.slug, name: l.name, commune: l.commune_name, lat: l.lat, lon: l.lon,
+          const cur = icfByLoc.get(l.id)?.now ?? null;
+          return { icf: cur?.icf ?? null, color: cur?.level_color ?? NO_DATA_COLOR,
+            icfLabel: cur ? (cur.level_label ?? "Datos insuficientes") : "Sin dato", slug: l.slug, name: l.name, commune: l.commune_name, lat: l.lat, lon: l.lon,
             flashes3h: g?.flashes_3h ?? null,
             glmComplete: g ? (g.files_read_3h ?? 0) >= (g.files_expected_3h ?? 0) : null };
         })} />
@@ -45,9 +56,34 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
 
       <aside className="space-y-4">
         <section className="rounded border border-line bg-surface p-3" aria-labelledby="indice">
-          <h2 id="indice" className="font-semibold">Índice de Condiciones Favorables</h2>
-          <p className="mt-1 text-sm text-muted">
-            El índice (ICF), su régimen y su confianza se publican en la Fase 2. Hasta entonces no se muestra ningún nivel.
+          <h2 id="indice" className="font-semibold">Índice de Condiciones Favorables (ICF) · {model}</h2>
+          <p className="mb-2 mt-1 text-xs text-muted">
+            Categoría experimental de vigilancia (0–100), no una probabilidad. Versión icf-v1 sin calibrar.{" "}
+            <Link className="underline" href="/fuentes">Fuentes y metodología</Link>
+          </p>
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr><th className="py-1">Punto</th><th>Vigente</th><th>Confianza</th><th className="text-right">Máx. 24 h</th></tr>
+            </thead>
+            <tbody>
+              {ranking.map((loc) => {
+                const x = icfByLoc.get(loc.id);
+                return (
+                  <tr key={loc.slug} className="border-t border-line align-top">
+                    <td className="py-1"><Link className="underline" href={`/ubicacion/${loc.slug}?modelo=${model}`}>{loc.name}</Link>
+                      {x?.now?.regime && <span className="block text-[11px] text-muted">{REGIME_LABEL[x.now.regime]}</span>}</td>
+                    <td><IcfBadge row={x?.now ?? null} /></td>
+                    <td className="text-xs">{x?.now?.confidence ?? "Sin dato"}</td>
+                    <td className="text-right">{x?.peak?.icf != null ? Math.round(x.peak.icf) : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[11px] text-muted">
+            Cálculo propio (MetPy) sobre la corrida {model} {run ? fmtBoth(run.init_time) : "Sin dato"} ·{" "}
+            <a className="underline" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>.
+            Vigilancia ante amenazas: consultar siempre DMC y SENAPRED.
           </p>
         </section>
         <section className="rounded border border-line bg-surface p-3" aria-labelledby="puntos">

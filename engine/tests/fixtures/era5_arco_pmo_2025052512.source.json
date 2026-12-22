@@ -1,0 +1,9 @@
+{
+ "url": "https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3",
+ "variables": ["temperature", "specific_humidity", "u_component_of_wind", "v_component_of_wind", "geopotential", "2m_temperature", "2m_dewpoint_temperature", "10m_u_component_of_wind", "10m_v_component_of_wind", "surface_pressure", "mean_sea_level_pressure"],
+ "time_index": 1099212,
+ "point": "punto de grilla más cercano a −41,43 / −73,10 (estación 85799 Puerto Montt)",
+ "fetched_at": "2026-12-21T18:10:00+00:00",
+ "license": "Licencia Copernicus; contiene información modificada del Copernicus Climate Change Service (ERA5)",
+ "note": "Extraído con sevt_engine.era5.Era5Reader.points (bloques globales de una hora, punto más cercano)"
+}

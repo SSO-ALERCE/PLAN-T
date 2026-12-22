@@ -26,11 +26,24 @@ def test_every_fixture_has_provenance():
         assert meta["url"].startswith("https://") and meta["fetched_at"]
 
 
+# Las fixtures de Open-Meteo se capturaron el 2026-12-21 antes de agregar surface_pressure a la ingesta;
+# la recaptura falló por HTTP 429 (cuota de la IP compartida). Se prueban con las variables de esa captura.
+CAPTURED_VARS = {k: v for k, v in open_meteo.SURFACE_VARS.items() if k != "surface_pressure"}
+
+
+def test_missing_requested_variable_is_an_error():
+    payload = _load("openmeteo_ecmwf_ifs025_1pt.json")
+    init = datetime.fromtimestamp(payload["hourly"]["time"][0], UTC)
+    with pytest.raises(RuntimeError, match="surface_pressure"):
+        open_meteo.transform([1], [payload], 1, init, 10800)
+
+
 def test_gfs_transform_keeps_only_this_run_and_no_invented_values():
     meta = _load("openmeteo_meta_ncep_gfs025.json")
     init = datetime.fromtimestamp(meta["last_run_initialisation_time"], UTC)
     payload = _load("openmeteo_gfs_global_2pts.json")
-    values, profiles, summary = open_meteo.transform([1, 2], payload, 99, init, meta["temporal_resolution_seconds"])
+    values, profiles, summary = open_meteo.transform([1, 2], payload, 99, init, meta["temporal_resolution_seconds"],
+                                                   CAPTURED_VARS)
     assert values and profiles
     assert all(datetime.fromisoformat(v["valid_time"]) >= init for v in values)
     # Cada valor nulo debe traer su causa; ningún valor se fabrica.
@@ -40,7 +53,8 @@ def test_gfs_transform_keeps_only_this_run_and_no_invented_values():
     assert summary["levels_used"][:6] == [1000, 975, 950, 925, 900, 875]
     raw = payload[0]["hourly"]
     i = raw["time"].index(int(init.timestamp()))
-    v = next(x for x in values if x["location_id"] == 1 and x["variable"] == "cape" and x["valid_time"] == init.isoformat())
+    v = next(x for x in values
+             if x["location_id"] == 1 and x["variable"] == "cape" and x["valid_time"] == init.isoformat())
     assert v["value"] == raw["cape"][i]
 
 
@@ -48,7 +62,7 @@ def test_ecmwf_only_native_3h_steps_and_declares_absent_variables():
     payload = _load("openmeteo_ecmwf_ifs025_1pt.json")
     times = payload["hourly"]["time"]
     init = datetime.fromtimestamp(times[0], UTC)  # primera hora de la respuesta tomada como inicio de prueba
-    values, profiles, summary = open_meteo.transform([1], [payload], 1, init, 10800)
+    values, profiles, summary = open_meteo.transform([1], [payload], 1, init, 10800, CAPTURED_VARS)
     hours = {datetime.fromisoformat(v["valid_time"]).hour for v in values}
     assert hours <= {0, 3, 6, 9, 12, 15, 18, 21}
     assert set(summary["absent_surface_vars"]) == {"convective_inhibition", "lifted_index", "boundary_layer_height"}

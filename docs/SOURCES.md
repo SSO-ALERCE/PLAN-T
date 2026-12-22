@@ -85,11 +85,12 @@ La regla de `CLAUDE.md` es que solo una fuente **operativa** con licencia confir
 ## 5. ERA5 — Analysis-Ready Cloud-Optimized (Google Cloud Public Datasets)
 
 - **Organismo:** ECMWF / Copernicus Climate Change Service, con la versión ARCO publicada por Google Research.
-- **Documentación:** https://github.com/google-research/arco-era5 · https://cloud.google.com/storage/docs/public-datasets/era5 **[CONFIRMAR la lectura de ambas]**
+- **Documentación:** https://github.com/google-research/arco-era5 (README leído el 2026-12-21 vía raw.githubusercontent.com) · https://cloud.google.com/storage/docs/public-datasets/era5 [no leída]
 - **Endpoint:** `https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3` (Zarr, acceso anónimo)
 - **Verificado (metadatos `.zmetadata`):** 277 variables, **37 niveles de presión**, horario y 0,25°. Incluye `temperature`, `specific_humidity`, `u_component_of_wind`, `v_component_of_wind`, `geopotential` (por nivel), `convective_available_potential_energy`, `convective_inhibition`, `boundary_layer_height`, `sea_surface_temperature`, `2m_temperature`, `2m_dewpoint_temperature` y `mean_sea_level_pressure`.
 - **Cobertura temporal declarada:** `valid_time_start: 1940-01-01`, `valid_time_stop: 2026-09-30` (ERA5 final) y `valid_time_stop_era5t: 2026-12-15` (ERA5T preliminar). Última actualización: 2026-12-21 03:09 UTC.
-- **Licencia y atribución:** licencia Copernicus/ECMWF **[CONFIRMAR texto exacto y atribución exigida]**.
+- **Licencia y atribución (verificado 2026-12-21 en el README oficial, sección FAQ "Can I use the data for {research,commercial} purposes?"):** uso según la [licencia Copernicus](https://cds.climate.copernicus.eu/api/v2/terms/static/licence-to-use-copernicus-products.pdf), con reconocimiento al Copernicus Climate Change Service (C3S). Citas pedidas: Carver y Merose (2023), ARCO-ERA5, 22nd Conf. on AI for Env. Science, AMS; y Hersbach et al. (2017), Complete ERA5, C3S CDS. Texto de atribución que se usará: "Contiene información modificada del Copernicus Climate Change Service (ERA5). Ni la Comisión Europea ni el ECMWF son responsables del uso que se haga de esta información." El PDF de la licencia no se pudo leer desde este entorno (host no permitido) **[CONFIRMAR lectura del PDF]**.
+- **Estructura verificada (`.zmetadata`, 2026-12-21):** bloques de `[1, 37, 721, 1440]` (una hora, campo global; ~85 MB comprimidos con blosc-lz4, ~3,6 s por bloque desde este entorno). Latitud de 90 a −90, longitud de 0 a 359,75, niveles de 1 a 1000 hPa. Unidades: K, kg/kg, m/s, m²/s² (geopotencial) y Pa.
 - **Estado:** operativa. Fuente propuesta para el retroanálisis y la validación (sección 10).
 
 ## 6. DMC — Catálogo de la Red EMA

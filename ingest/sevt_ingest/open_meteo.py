@@ -34,6 +34,7 @@ SURFACE_VARS: dict[str, str] = {  # variable Open-Meteo -> unidad esperada (con 
     "dew_point_2m": "°C",
     "relative_humidity_2m": "%",
     "pressure_msl": "hPa",
+    "surface_pressure": "hPa",
     "wind_speed_10m": "m/s",
     "wind_direction_10m": "°",
     "wind_gusts_10m": "m/s",
@@ -126,7 +127,8 @@ def native_steps(times_unix: list[int], init: datetime, step_seconds: int,
 
 
 def transform(location_ids: list[int], payloads: list[dict], run_id: int, init: datetime,
-              step_seconds: int) -> tuple[list[dict], list[dict], dict]:
+              step_seconds: int, surface_vars: dict[str, str] | None = None
+              ) -> tuple[list[dict], list[dict], dict]:
     """Convierte la respuesta en filas de model_values y model_profiles.
 
     No se rellena ni interpola nada: un null de la fuente queda como null con su causa.
@@ -144,7 +146,7 @@ def transform(location_ids: list[int], payloads: list[dict], run_id: int, init: 
         times = [datetime.fromtimestamp(t, UTC).isoformat() for t in h["time"]]
         glat, glon = d["latitude"], d["longitude"]
 
-        for var, expected in SURFACE_VARS.items():
+        for var, expected in (surface_vars or SURFACE_VARS).items():
             series = h.get(var)
             if series is None:
                 raise RuntimeError(f"Variable {var} ausente en la respuesta")
